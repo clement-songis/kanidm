@@ -235,6 +235,24 @@ impl QueryServer {
             write_txn.reload()?;
         }
 
+        // secret provisioning: allow idm_admin to modify OAuth2RsBasicSecret.
+        // After the reload: on a pre-release build it re-applies the builtin ACPs,
+        // which would drop this.
+        write_txn.internal_modify_uuid(
+            UUID_IDM_ACP_OAUTH2_MANAGE_V1,
+            &ModifyList::new_append(
+                Attribute::AcpCreateAttr,
+                Value::new_iutf8n(Attribute::OAuth2RsBasicSecret.as_str()),
+            ),
+        )?;
+        write_txn.internal_modify_uuid(
+            UUID_IDM_ACP_OAUTH2_MANAGE_V1,
+            &ModifyList::new_append(
+                Attribute::AcpModifyPresentAttr,
+                Value::new_iutf8n(Attribute::OAuth2RsBasicSecret.as_str()),
+            ),
+        )?;
+
         // Now set the db/domain devel taint flag to match our current release status
         // if it changes. This is what breaks the cycle of db taint from dev -> stable
         let current_devel_flag = option_env!("KANIDM_PRE_RELEASE").is_some();
