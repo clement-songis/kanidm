@@ -17,7 +17,7 @@ use axum::{
     http::{HeaderMap, HeaderValue},
     middleware::from_fn,
     response::{IntoResponse, Response},
-    routing::{delete, get, post, put},
+    routing::{delete, get, post, put, patch},
     Extension, Json, Router,
 };
 use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
@@ -3174,6 +3174,10 @@ pub(crate) fn route_setup(state: ServerState) -> Router<ServerState> {
         .route(
             "/v1/oauth2/{rs_name}/_basic_secret",
             get(super::v1_oauth2::oauth2_id_get_basic_secret),
+        )
+        .route(
+            "/v1/oauth2/{rs_name}/_basic_secret",
+            patch(super::v1_oauth2::oauth2_id_patch_basic_secret),
         )
         .route(
             "/v1/oauth2/{rs_name}/_scopemap/{group}",
