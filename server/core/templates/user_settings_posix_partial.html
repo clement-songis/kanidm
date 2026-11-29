@@ -1,21 +1,19 @@
 (% extends "user_settings_partial_base.html" %)
 
-(% block selected_setting_group %)
-Unix/Posix Settings
-(% endblock %)
+(% block selected_setting_group %)Unix / POSIX(% endblock %)
 
 (% block settings_window %)
-    <fieldset>
-        <legend>POSIX Settings</legend>
-        <label for="posix-pwd-input">Posix Password</label>
-        <input type="text" id="posix-pwd-input" name="posix-pwd" disabled value="*********">
-    </fieldset>
+<section class="section">
+    <div class="form-grid">
+        <label for="posix-pwd-input">POSIX password</label>
+        <input class="input" type="text" id="posix-pwd-input" name="posix-pwd" disabled value="*********">
+    </div>
+    <div class="form-actions">
     (% if can_rw %)
         <button class="btn btn-primary" type="button" hx-post="/ui/api/user_settings/edit_posix">Edit</button>
     (% else %)
-        <a href=(Urls::ProfileUnlock)>
-            <button class="btn btn-primary" type="button">((UiMessage::UnlockEdit))</button>
-        </a>
+        <a href=(Urls::ProfileUnlock) class="btn btn-primary">((UiMessage::UnlockEdit))</a>
     (% endif %)
+    </div>
+</section>
 (% endblock %)
-

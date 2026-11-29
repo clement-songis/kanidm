@@ -3,19 +3,12 @@
 (% block title %)Account Signup(% endblock %)
 
 (% block body %)
-<main id="main" class="form-signin m-auto align-items-center d-flex flex-column">
-	(% if domain_info.image().is_some() %)
-	<img src="/ui/images/domain"
-		alt="(( domain_info.display_name() ))" class="kanidm_logo" />
-	(% else %)
-	<img
-		src="/pkg/img/logo-square.svg?v=((crate::https::cache_buster::get_cache_buster_key()))"
-		alt="(( domain_info.display_name() ))" class="kanidm_logo" />
-	(% endif %)
-	<h3>(( domain_info.display_name() ))</h3>
-
-	<div>
+<main id="main" class="auth">
+	(% include "auth_header.html" %)
+	<div class="auth-card stack">
+		<h2>Create an account</h2>
 		(% block content %)(% endblock %)
 	</div>
+	<div class="auth-links"><a href="/ui/login">Back to sign in</a></div>
 </main>
 (% endblock %)

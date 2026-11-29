@@ -1,19 +1,18 @@
 (% extends "user_settings_partial_base.html" %)
 
-(% block selected_setting_group %)
-Enrol Another Device
-(% endblock %)
+(% block selected_setting_group %)Enrol another device(% endblock %)
+(% block selected_setting_description %)<p>Scan the QR code or open the link below on the device you want to enrol.</p>(% endblock %)
 
 (% block settings_window %)
-<p>You can enrol another device to your account by scanning the QR code or following the link below.</p>
-
-<div id="intentInfo">
-    <div>((qr_code_svg|safe))</div>
-    <dl>
-        <dt>URL</dt>
-        <dd><code>((uri|safe))</code></dd>
-        <dt>Secret</dt>
-        <dd><code>(( secret ))</code></dd>
-    </dl>
-</div>
+<section class="section" id="intentInfo">
+    <div class="stack stack-lg">
+        <div class="qr-code">((qr_code_svg|safe))</div>
+        <dl>
+            <dt>URL</dt>
+            <dd><code>((uri|safe))</code></dd>
+            <dt>Secret</dt>
+            <dd><code>(( secret ))</code></dd>
+        </dl>
+    </div>
+</section>
 (% endblock %)

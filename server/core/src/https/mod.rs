@@ -145,14 +145,13 @@ pub(crate) fn get_js_files(role: ServerRole) -> Result<Vec<JavaScriptFile>, ()> 
         let pkg_path = env!("KANIDM_SERVER_UI_PKG_PATH").to_owned();
 
         let filelist = [
-            "external/bootstrap.bundle.min.js",
             "external/htmx.min.1.9.12.js",
             "external/confetti.js",
             "external/base64.js",
             "modules/cred_update.mjs",
             "csrf.js",
             "pkhtml.js",
-            "style.js",
+            "ui.js",
         ];
 
         for filepath in filelist {

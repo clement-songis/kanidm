@@ -6,10 +6,15 @@
 (% endblock %)
 
 (% block body %)
-	<h2>Access Denied</h2>
-	<main id="main">
-		<p>If you believe this is an error, please quote the below Operation ID to support persons.</p>
-		<p>Operation ID: (( operation_id ))</p>
-	</main>
+<main id="main" class="auth">
+	<div class="auth-card stack">
+		<h2>Access denied</h2>
+		<p class="muted">You are not allowed to access this application. If you believe this is an error, please quote the operation ID below to your administrator.</p>
+		<dl>
+			<dt>Operation ID</dt>
+			<dd class="mono break">(( operation_id ))</dd>
+		</dl>
+		<a href="/ui/apps" class="btn btn-block">Back to applications</a>
+	</div>
+</main>
 (% endblock %)
-

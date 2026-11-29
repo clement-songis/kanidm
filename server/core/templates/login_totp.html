@@ -1,31 +1,22 @@
 (% extends "login_base.html" %)
 
 (% block logincontainer %)
-<label for="totp" class="form-label">Two-factor authentication code</label>
 (% match errors %)
 	(% when LoginTotpError::Syntax %)
 	<div class="alert alert-danger" role="alert">
-		<p>Invalid Value</p>
-		<p>Code must only consist of numbers, please try again.</p>
+		<div><strong>Invalid value.</strong> The code must only contain digits, please try again.</div>
 	</div>
 	(% when LoginTotpError::None %)
 (% endmatch %)
-<form id="login" action="/ui/login/totp" method="post">
-	<div class="input-group mb-3">
-		<!-- BEGIN: allows a password manager to autocomplete these fields in the BG. -->
-		<input
-			class="d-none"
-			id="password"
-			name="password"
-			type="password"
-			autocomplete="current-password"
-			value=""
-		/>
-		<!-- END -->
-
+<form id="login" action="/ui/login/totp" method="post" class="stack">
+	<!-- BEGIN: allows a password manager to autocomplete these fields in the BG. -->
+	<input hidden id="password" name="password" type="password" autocomplete="current-password" value="" />
+	<!-- END -->
+	<div class="field">
+		<label for="totp">Authentication code</label>
 		<input
 			autofocus=true
-			class="autofocus form-control"
+			class="autofocus input mono"
 			id="totp"
 			name="totp"
 			type="text"
@@ -34,12 +25,8 @@
 			value="(( totp ))"
 			required=true
 		/>
+		<span class="hint">Enter the code shown by your authenticator app.</span>
 	</div>
-	<div class="input-group mb-3 justify-content-md-center">
-		<button
-			type="submit"
-			class="btn btn-primary"
-		>Submit</button>
-	</div>
+	<button type="submit" class="btn btn-primary btn-block">Verify</button>
 </form>
 (% endblock %)

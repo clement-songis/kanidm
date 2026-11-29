@@ -1,32 +1,32 @@
-<main class="container-lg">
-	<div>
-		<h2>Applications</h2>
+<main class="page">
+	<div class="page-header">
+		<h1>Applications</h1>
+		<p>Applications you have access to with your account.</p>
 	</div>
-	<hr />
 	(% if apps.is_empty() %)
-	<p>No linked applications available</p>
+	<div class="empty-state">
+		<img src="/pkg/img/kani-waving.svg?v=((crate::https::cache_buster::get_cache_buster_key()))" alt="" />
+		<h2>No applications yet</h2>
+		<p>Applications linked to your account by an administrator will appear here.</p>
+	</div>
 	(% else %)
-	<div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
+	<div class="app-grid">
 		(% for app in apps %)
-		<div class="col-md-3">
-			<div class="card text-center">
-				(% match app %)
-				(% when AppLink::Oauth2 with { name, display_name, redirect_url, has_image }
-				%)
-				<a href="(( redirect_url ))" target="_blank" rel="noopener" class="link-emphasis stretched-link mt-2">
-					(% if has_image %)
-					<img src="/ui/images/oauth2/(( name ))" class="oauth2-img"
-						alt="((display_name)) icon" id="(( name ))">
-					(% else %)
-					<img
-						src="/pkg/img/icon-oauth2.svg?v=((crate::https::cache_buster::get_cache_buster_key()))"
-						class="oauth2-img" alt="missing-icon icon" id="(( name ))">
-					(% endif %)
-				</a>
-				<label for="(( name ))">(( display_name ))</label>
-				(% endmatch %)
-			</div>
-		</div>
+		(% match app %)
+		(% when AppLink::Oauth2 with { name, display_name, redirect_url, has_image } %)
+		<a class="app-tile" href="(( redirect_url ))" target="_blank" rel="noopener">
+			<svg class="external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M7 17 17 7M8 7h9v9" /></svg>
+			<span class="app-tile-icon">
+				(% if has_image %)
+				<img src="/ui/images/oauth2/(( name ))" alt="" />
+				(% else %)
+				<img class="placeholder" src="/pkg/img/icon-oauth2.svg?v=((crate::https::cache_buster::get_cache_buster_key()))" alt="" />
+				(% endif %)
+			</span>
+			<span class="app-tile-name">(( display_name ))</span>
+		</a>
+		(% endmatch %)
 		(% endfor %)
 	</div>
 	(% endif %)

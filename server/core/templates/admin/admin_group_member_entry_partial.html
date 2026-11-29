@@ -1,15 +1,12 @@
-<li hx-target="this" class="d-flex list-group-item">
-    <div class="flex-grow-1 text-break">
-        <span class="me-1">👤</span><span class="text-secondary">(( member_name ))</span>
-    </div>
-    <div class="d-flex align-items-center ">
-        <form hx-post="/ui/api/admin/group/(( group_uuid ))/remove_member"
-              hx-swap="delete"
-              hx-confirm="Are you sure you wish to delete the group member \"((member_name))\"?">
+<li hx-target="this" class="list-item">
+    <span class="item-icon"><img src="/pkg/img/icon-person.svg" alt="" /></span>
+    <span class="grow break">(( member_name ))</span>
+    (% if can_edit_member %)
+    <form hx-post="/ui/api/admin/group/(( group_uuid ))/remove_member"
+          hx-swap="delete"
+          hx-confirm="Are you sure you wish to remove the group member &quot;((member_name))&quot;?">
         <input type="hidden" name="member" value="(( member_name ))">
-        (% if can_edit_member %)
-        <button type="submit" class="btn btn btn-tiny btn-danger kanidm-remove-list-entry">Remove</button>
-        (% endif %)
-        </form>
-    </div>
+        <button type="submit" class="btn btn-sm btn-danger-outline">Remove</button>
+    </form>
+    (% endif %)
 </li>

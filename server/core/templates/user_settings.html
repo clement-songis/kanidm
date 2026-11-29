@@ -3,8 +3,7 @@
 (% block title %)Profile(% endblock %)
 
 (% block head %)
-<script src="/pkg/external/forms.js"></script>
-<script src="/pkg/external/htmx_bs_validation.js"></script>
+<script src="/pkg/external/forms.js?v=((crate::https::cache_buster::get_cache_buster_key()))"></script>
 (% endblock %)
 
 (% block main %)

@@ -1,26 +1,13 @@
-<div class="modal" tabindex="-1" role="dialog" id="signoutModal">
-    <div class="modal-dialog" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Confirm Sign out</h5>
-            </div>
-            <div class="modal-body text-center">
-                Are you sure you'd like to log out?
-                <br />
-                <img
-                    src="/pkg/img/kani-waving.svg?v=((crate::https::cache_buster::get_cache_buster_key()))"
-                    alt="Kani waving goodbye" />
-            </div>
-            <div class="modal-footer">
-                <a href="/ui/logout" hx-boost="false">
-                    <button type="button" class="btn btn-success"
-                        data-bs-toggle="modal"
-                        data-bs-target="#signoutModal">Sign out</button>
-                </a>
-
-                <button type="button" class="btn btn-secondary"
-                    data-bs-dismiss="modal">Cancel</button>
-            </div>
-        </div>
+<dialog class="modal" id="signoutModal" aria-labelledby="signoutModalTitle">
+    <div class="modal-body text-center">
+        <h2 id="signoutModalTitle">Sign out?</h2>
+        <p class="muted">You will need to authenticate again to access your applications.</p>
+        <img class="modal-illustration"
+            src="/pkg/img/kani-waving.svg?v=((crate::https::cache_buster::get_cache_buster_key()))"
+            alt="Kani waving goodbye" />
     </div>
-</div>
+    <div class="modal-footer">
+        <button type="button" class="btn" data-dialog-close autofocus>Cancel</button>
+        <a href="/ui/logout" hx-boost="false" class="btn btn-primary">Sign out</a>
+    </div>
+</dialog>

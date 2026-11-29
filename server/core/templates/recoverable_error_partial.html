@@ -1,23 +1,14 @@
-<div class="modal" tabindex="-1" role="dialog" id="errorModal"
-    data-backdrop="static" data-keyboard="false" data-show="true">
-    <div class="modal-dialog" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title"><img
-                        src="/pkg/img/kani-warning.svg?v=((crate::https::cache_buster::get_cache_buster_key()))"
-                        alt="Kani holding a warning sign" /> An error
-                    occurred</h5>
-            </div>
-            <div class="modal-body text-center">
-                <p>Error Code: (( error_message ))</p>
-                <p>Operation ID: (( operation_id ))</p>
-            </div>
-            <div class="modal-footer">
-                <a href="(( recovery_path ))">
-                    <button type="button" class="btn btn-secondary"
-                        data-bs-dismiss="modal">Continue</button>
-                </a>
-            </div>
-        </div>
+<dialog class="modal" id="errorModal" data-auto-open data-static aria-labelledby="errorModalTitle">
+    <div class="modal-body">
+        <h2 id="errorModalTitle">An error occurred</h2>
+        <dl>
+            <dt>Error code</dt>
+            <dd class="mono">(( error_message ))</dd>
+            <dt>Operation ID</dt>
+            <dd class="mono">(( operation_id ))</dd>
+        </dl>
     </div>
-</div>
+    <div class="modal-footer">
+        <a href="(( recovery_path ))" class="btn btn-primary">Continue</a>
+    </div>
+</dialog>

@@ -1,35 +1,31 @@
 (% extends "base.html" %)
 
 (% block body %)
-<main id="main" class="flex-shrink-0 form-signin">
-    <center>
+<main id="main" class="auth">
+    <div class="auth-header">
         (% if domain_custom_image %)
-        <img src="/ui/images/domain" alt="Kanidm" class="kanidm_logo" />
+        <img src="/ui/images/domain" alt="" class="auth-logo" />
         (% else %)
-        <img src="/pkg/img/logo-square.svg" alt="Kanidm" class="kanidm_logo" />
+        <img src="/pkg/img/logo-square.svg" alt="" class="auth-logo" />
         (% endif %)
-        <br />
-        <label for="user_code" class="form-label">Please enter the code
-            provided to log in!</label>
-        <form id="login" action="/ui/oauth2/device" method="post">
-            <div class="input-group mb-3">
+    </div>
+    <div class="auth-card">
+        <form id="login" action="/ui/oauth2/device" method="post" class="stack">
+            <div class="field">
+                <label for="user_code">Device code</label>
                 <input
                     autofocus=true
-                    class="autofocus form-control"
+                    class="autofocus input mono"
                     id="user_code"
                     name="user_code"
                     type="text"
-                    autocomplete
+                    autocomplete="off"
                     value="(( user_code ))"
                     required=true />
-
+                <span class="hint">Enter the code displayed on the device you want to sign in.</span>
             </div>
-            <div class="input-group mb-3 justify-content-md-center">
-                <button
-                    type="submit"
-                    class="btn btn-primary">Continue</button>
-            </div>
+            <button type="submit" class="btn btn-primary btn-block">Continue</button>
         </form>
-    </center>
+    </div>
 </main>
 (% endblock %)

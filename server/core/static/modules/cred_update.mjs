@@ -73,9 +73,9 @@ function onPasskeyCreated(assertion) {
         document.getElementById("passkey-create-data").value = JSON.stringify(creationData);
 
         // Make the name input visible and hide the "Begin Passkey Enrollment" button
-        document.getElementById("passkeyNamingSafariPre").classList.add("d-none");
-        document.getElementById("passkeyNamingForm").classList.remove("d-none");
-        document.getElementById("passkeyNamingSubmitBtn").classList.remove("d-none");
+        document.getElementById("passkeyNamingSafariPre").hidden = true;
+        document.getElementById("passkeyNamingForm").hidden = false;
+        document.getElementById("passkeyNamingSubmitBtn").hidden = false;
     } catch (e) {
         console.log(e);
         if (
