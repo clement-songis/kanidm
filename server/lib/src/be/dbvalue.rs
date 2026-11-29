@@ -779,7 +779,18 @@ pub enum DbValueApplicationPassword {
         label: String,
         #[serde(rename = "p")]
         password: DbPasswordV1,
+        #[serde(rename = "n", default, skip_serializing_if = "Option::is_none")]
+        nt_hash: Option<DbValueNtHashV1>,
     },
+}
+
+#[derive(Serialize, Deserialize, Debug, PartialEq, Eq, Clone)]
+pub struct DbValueNtHashV1 {
+    #[serde(rename = "h")]
+    pub hash: Vec<u8>,
+    /// Unix timestamp (seconds) of when the hash was set, exposed as sambaPwdLastSet.
+    #[serde(rename = "t")]
+    pub set_at: u64,
 }
 
 #[derive(Serialize, Deserialize, Debug, PartialEq, Eq)]

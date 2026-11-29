@@ -835,6 +835,28 @@ pub static SCHEMA_ATTR_OAUTH2_DEVICE_FLOW_ENABLE: LazyLock<SchemaAttribute> =
         ..Default::default()
     });
 
+pub static SCHEMA_ATTR_SAMBA_DOMAIN_NAME: LazyLock<SchemaAttribute> =
+    LazyLock::new(|| SchemaAttribute {
+        uuid: UUID_SCHEMA_ATTR_SAMBA_DOMAIN_NAME,
+        name: Attribute::SambaDomainName,
+        description: "The Samba domain (workgroup) name served by this application".to_string(),
+        multivalue: false,
+        syntax: SyntaxType::Utf8String,
+        ..Default::default()
+    });
+
+pub static SCHEMA_ATTR_SAMBA_DOMAIN_SID: LazyLock<SchemaAttribute> =
+    LazyLock::new(|| SchemaAttribute {
+        uuid: UUID_SCHEMA_ATTR_SAMBA_DOMAIN_SID,
+        name: Attribute::SambaDomainSid,
+        description:
+            "The Samba domain SID. Its presence lets application passwords store NT hashes"
+                .to_string(),
+        multivalue: false,
+        syntax: SyntaxType::Utf8String,
+        ..Default::default()
+    });
+
 pub static SCHEMA_ATTR_LINKED_GROUP_DL8: LazyLock<SchemaAttribute> =
     LazyLock::new(|| SchemaAttribute {
         uuid: UUID_SCHEMA_ATTR_LINKED_GROUP,
@@ -1525,7 +1547,11 @@ pub static SCHEMA_CLASS_APPLICATION: LazyLock<SchemaClass> = LazyLock::new(|| Sc
 
     description: "The class representing an application".to_string(),
     systemmust: vec![Attribute::LinkedGroup],
-    systemmay: vec![Attribute::ApplicationUrl],
+    systemmay: vec![
+        Attribute::ApplicationUrl,
+        Attribute::SambaDomainName,
+        Attribute::SambaDomainSid,
+    ],
     // I think this could change before release - I can see a world
     // when we may want an oauth2 application to have application passwords,
     // or for this to be it's own thing. But service accounts also don't

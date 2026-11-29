@@ -219,6 +219,8 @@ pub struct GenerateApplicationPasswordEvent {
     pub target: Uuid,
     pub application: Uuid,
     pub label: String,
+    /// Also keep the NT hash, for Samba applications only.
+    pub store_nt_hash: bool,
 }
 
 impl GenerateApplicationPasswordEvent {
@@ -227,12 +229,14 @@ impl GenerateApplicationPasswordEvent {
         target: Uuid,
         application: Uuid,
         label: String,
+        store_nt_hash: bool,
     ) -> Result<Self, OperationError> {
         Ok(GenerateApplicationPasswordEvent {
             ident,
             target,
             application,
             label,
+            store_nt_hash,
         })
     }
 
@@ -242,6 +246,7 @@ impl GenerateApplicationPasswordEvent {
             target,
             application,
             label,
+            store_nt_hash: false,
         }
     }
 }
@@ -252,6 +257,13 @@ impl IdmServerProxyWriteTransaction<'_> {
         &mut self,
         ev: &GenerateApplicationPasswordEvent,
     ) -> Result<(String, Uuid), OperationError> {
+        let nt_hash_set_at = if ev.store_nt_hash {
+            self.check_nt_hash_allowed(ev)?;
+            Some(self.qs_write.get_curtime())
+        } else {
+            None
+        };
+
         // This is intended to be read/copied by a human
         let cleartext = readable_password_from_random();
         let policy = self.crypto_policy();
@@ -261,6 +273,7 @@ impl IdmServerProxyWriteTransaction<'_> {
             ev.label.as_str(),
             cleartext.as_str(),
             policy,
+            nt_hash_set_at,
         )
         .inspect_err(|err| {
             error!(
@@ -286,6 +299,38 @@ impl IdmServerProxyWriteTransaction<'_> {
             )
             .inspect_err(|err| error!(?err))
             .map(|_| (cleartext, ap_uuid))
+    }
+
+    /// NT hashes are only kept for Samba applications, and at most once per user
+    /// and application since Samba reads a single sambaNTPassword value.
+    fn check_nt_hash_allowed(
+        &mut self,
+        ev: &GenerateApplicationPasswordEvent,
+    ) -> Result<(), OperationError> {
+        let app_entry = self.qs_write.internal_search_uuid(ev.application)?;
+        if app_entry
+            .get_ava_single_utf8(Attribute::SambaDomainSid)
+            .is_none()
+        {
+            return Err(OperationError::InvalidAttribute(
+                "this application is not configured for Samba".to_string(),
+            ));
+        }
+
+        let target_entry = self.qs_write.internal_search_uuid(ev.target)?;
+        let other_hashed = target_entry
+            .get_ava_application_password(Attribute::ApplicationPassword)
+            .and_then(|map| map.get(&ev.application))
+            .is_some_and(|aps| {
+                aps.iter()
+                    .any(|ap| ap.nt_hash.is_some() && ap.label != ev.label)
+            });
+        if other_hashed {
+            return Err(OperationError::InvalidAttribute(
+                "only one Samba compatible password is allowed per application".to_string(),
+            ));
+        }
+        Ok(())
     }
 
     #[instrument(level = "debug", skip_all)]
@@ -509,6 +554,7 @@ mod tests {
                 target: test_usr_uuid,
                 application: test_app_uuid,
                 label: "label".to_string(),
+                store_nt_hash: false,
             };
             idms_prox_write
                 .generate_application_password(&ev)

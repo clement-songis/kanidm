@@ -5,6 +5,10 @@ mod key_providers;
 pub(crate) mod schema;
 mod system_config;
 
+pub(crate) use self::{
+    access::IDM_ACP_APPLICATION_MANAGE_DL8, groups::BUILTIN_GROUP_IDM_SAMBA_HASH_READERS,
+};
+
 use self::{
     access::*, accounts::*, groups::*, key_providers::e_key_provider_internal_dl6, schema::*,
     system_config::*,
@@ -121,6 +125,8 @@ pub fn phase_1_schema_attrs() -> Vec<SchemaAttribute> {
         // DL13
         SCHEMA_ATTR_OAUTH2_CONSENT_PROMPT_ENABLE.clone(),
         SCHEMA_ATTR_S256.clone(),
+        SCHEMA_ATTR_SAMBA_DOMAIN_NAME.clone(),
+        SCHEMA_ATTR_SAMBA_DOMAIN_SID.clone(),
         SCHEMA_ATTR_ACCOUNT_SOFTLOCK_EXPIRE.clone(),
         // DL14
         SCHEMA_ATTR_PASSWORD_CHANGED_TIME.clone(),
@@ -223,6 +229,7 @@ pub fn phase_6_builtin_non_admin_entries() -> Result<Vec<EntryInitNew>, Operatio
         BUILTIN_GROUP_IDM_UNIX_AUTHENTICATION_READ_V1
             .clone()
             .try_into()?,
+        BUILTIN_GROUP_IDM_SAMBA_HASH_READERS.clone().try_into()?,
         BUILTIN_GROUP_RECYCLE_BIN_ADMINS.clone().try_into()?,
         BUILTIN_GROUP_SERVICE_DESK.clone().try_into()?,
         BUILTIN_GROUP_OAUTH2_ADMINS.clone().try_into()?,

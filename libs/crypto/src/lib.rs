@@ -540,6 +540,19 @@ fn parse_django_password(value: &str) -> Result<Password, PasswordError> {
     }
 }
 
+/// Computes the NT (NTLM) hash of a password: MD4 over its UTF-16LE encoding.
+/// This hash is a password equivalent (pass-the-hash), so only store it on request.
+pub fn nt_hash(cleartext: &str) -> Vec<u8> {
+    let clear_utf16le: Vec<u8> = cleartext
+        .encode_utf16()
+        .flat_map(|c| c.to_le_bytes())
+        .collect();
+
+    let mut hasher = Md4::new();
+    hasher.update(&clear_utf16le);
+    hasher.finalize().to_vec()
+}
+
 fn parse_ipanthash(hash_value: &str) -> Result<Password, PasswordError> {
     // Great work.
     let h = base64::engine::general_purpose::URL_SAFE_NO_PAD
@@ -1117,20 +1130,7 @@ impl Password {
                 let r = hasher.finalize();
                 Ok(key == &(r.to_vec()))
             }
-            (Kdf::NT_MD4(key), _) => {
-                // We need to get the cleartext to utf16le for reasons.
-                let clear_utf16le: Vec<u8> = cleartext
-                    .encode_utf16()
-                    .map(|c| c.to_le_bytes())
-                    .flat_map(|i| i.into_iter())
-                    .collect();
-
-                let mut hasher = Md4::new();
-                hasher.update(&clear_utf16le);
-                let chal_key = hasher.finalize();
-
-                Ok(chal_key.as_slice() == key)
-            }
+            (Kdf::NT_MD4(key), _) => Ok(nt_hash(cleartext).as_slice() == key),
             (Kdf::CRYPT_MD5 { s, h }, _) => {
                 let chal_key = crypt_md5::do_md5_crypt(cleartext.as_bytes(), s);
                 Ok(chal_key == *h)
@@ -1254,6 +1254,13 @@ mod tests {
     use std::convert::TryFrom;
 
     use crate::*;
+
+    #[test]
+    fn test_nt_hash_known_vector() {
+        // Reference value from MS-NLMP for the password "Password".
+        let expected = hex::decode("a4f49c406510bdcab6824ee7c30fd852").unwrap();
+        assert_eq!(nt_hash("Password"), expected);
+    }
 
     #[test]
     fn test_credential_simple() {

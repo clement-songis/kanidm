@@ -206,6 +206,7 @@ async fn test_ldap_application_password_basic(test_env: &AsyncTestEnvironment) {
     let create_application_password_req = ScimApplicationPasswordCreate {
         application_uuid: application_1_uuid,
         label: "label_1".to_string(),
+        store_nt_hash: false,
     };
 
     let application_1_password_create_1 = person_rsclient
@@ -216,6 +217,7 @@ async fn test_ldap_application_password_basic(test_env: &AsyncTestEnvironment) {
     let create_application_password_req = ScimApplicationPasswordCreate {
         application_uuid: application_1_uuid,
         label: "label_2".to_string(),
+        store_nt_hash: false,
     };
 
     let application_1_password_create_2 = person_rsclient
@@ -226,6 +228,7 @@ async fn test_ldap_application_password_basic(test_env: &AsyncTestEnvironment) {
     let create_application_password_req = ScimApplicationPasswordCreate {
         application_uuid: application_2_uuid,
         label: "label_3".to_string(),
+        store_nt_hash: false,
     };
 
     let application_2_password_create_1 = person_rsclient

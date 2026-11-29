@@ -732,12 +732,14 @@ impl PersonApplicationOpt {
                 name,
                 application_uuid,
                 label,
+                store_nt_hash,
             } => {
                 let client = opt.to_client(OpType::Write).await;
 
                 let request = ScimApplicationPasswordCreate {
                     application_uuid: *application_uuid,
                     label: label.clone(),
+                    store_nt_hash: *store_nt_hash,
                 };
 
                 match client

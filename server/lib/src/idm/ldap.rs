@@ -19,6 +19,7 @@ use crate::{
     event::SearchEvent,
     idm::{
         event::{LdapApplicationAuthEvent, LdapAuthEvent, LdapTokenAuthEvent},
+        ldap_samba::{self, SambaFilter},
         server::{IdmServer, IdmServerAuthTransaction, IdmServerTransaction},
     },
     prelude::*,
@@ -195,10 +196,11 @@ impl LdapServer {
 
             // This scoping returns an extra filter component.
 
-            let (opt_attr, opt_value) = match self.dnre.captures(sr.base.as_str()) {
+            let (opt_attr, opt_value, opt_app) = match self.dnre.captures(sr.base.as_str()) {
                 Some(caps) => (
                     caps.name("attr").map(|v| v.as_str().to_string()),
                     caps.name("val").map(|v| v.as_str().to_string()),
+                    caps.name("app").map(|v| v.as_str().to_string()),
                 ),
                 None => {
                     request_error!("LDAP Search failure - invalid basedn");
@@ -338,7 +340,8 @@ impl LdapServer {
                 (Some(mapped_attrs), req_attrs)
             };
             //
-            let k_attrs = k_attrs.map(|ka| ka.into_iter().sorted().dedup().collect());
+            let k_attrs: Option<BTreeSet<Attribute>> =
+                k_attrs.map(|ka| ka.into_iter().sorted().dedup().collect());
             let l_attrs = l_attrs.into_iter().sorted().dedup().collect::<Vec<_>>();
 
             debug!(attr = ?l_attrs, "LDAP Search Request LDAP Attrs");
@@ -348,10 +351,67 @@ impl LdapServer {
             let mut idm_read = idms.proxy_read().await?;
             // Now start the txn - we need it for resolving filter components.
 
+            // Build the event, with the permissions from effective_session
+            //
+            // ! Remember, searchEvent wraps to ignore hidden for us.
+            let ident = idm_read
+                .validate_ldap_session(&uat.effective_session, source, ct)
+                .map_err(|e| {
+                    admin_error!("Invalid identity: {:?}", e);
+                    e
+                })?;
+            let samba_app = if ldap_samba::is_samba_reader(&ident) {
+                ldap_samba::resolve_samba_application(&mut idm_read.qs_read, opt_app.as_deref())?
+            } else {
+                None
+            };
+            let samba_filter = samba_app
+                .as_ref()
+                .map(|app| ldap_samba::rewrite_filter(&sr.filter, app));
+
+            if let (
+                Some(app),
+                Some(SambaFilter {
+                    domain_lookup: Some(names),
+                    ..
+                }),
+            ) = (&samba_app, &samba_filter)
+            {
+                let domain = ldap_samba::samba_domain_entry(
+                    app,
+                    self.basedn.as_str(),
+                    names,
+                    all_attrs,
+                    &l_attrs,
+                );
+                return Ok(domain
+                    .into_iter()
+                    .map(|entry| sr.gen_result_entry(entry))
+                    .chain(iter::once(sr.gen_success()))
+                    .collect());
+            }
+
+            let require_samba_account = samba_filter
+                .as_ref()
+                .is_some_and(|sf| sf.require_samba_account);
+            let base_filter = samba_filter
+                .map(|sf| sf.filter)
+                .unwrap_or_else(|| sr.filter.clone());
+
+            // Samba attributes are synthesised from these, so they must be read even
+            // when the client only asked for Samba attributes.
+            let k_attrs: Option<BTreeSet<Attribute>> = match (&samba_app, k_attrs) {
+                (Some(_), Some(mut attrs)) => {
+                    attrs.extend([Attribute::Name, Attribute::Class, Attribute::GidNumber]);
+                    Some(attrs)
+                }
+                (_, k_attrs) => k_attrs,
+            };
+
             // join the filter, with ext_filter
             let lfilter = match ext_filter {
                 Some(ext) => LdapFilter::And(vec![
-                    sr.filter.clone(),
+                    base_filter.clone(),
                     ext,
                     LdapFilter::Not(Box::new(LdapFilter::Or(vec![
                         LdapFilter::Equality(Attribute::Class.to_string(), "classtype".to_string()),
@@ -366,7 +426,7 @@ impl LdapServer {
                     ]))),
                 ]),
                 None => LdapFilter::And(vec![
-                    sr.filter.clone(),
+                    base_filter.clone(),
                     LdapFilter::Not(Box::new(LdapFilter::Or(vec![
                         LdapFilter::Equality(Attribute::Class.to_string(), "classtype".to_string()),
                         LdapFilter::Equality(
@@ -383,15 +443,6 @@ impl LdapServer {
 
             debug!(filter = ?lfilter, "LDAP Search Filter");
 
-            // Build the event, with the permissions from effective_session
-            //
-            // ! Remember, searchEvent wraps to ignore hidden for us.
-            let ident = idm_read
-                .validate_ldap_session(&uat.effective_session, source, ct)
-                .map_err(|e| {
-                    admin_error!("Invalid identity: {:?}", e);
-                    e
-                })?;
             let se = SearchEvent::new_ext_impersonate_uuid(
                 &mut idm_read.qs_read,
                 ident,
@@ -413,15 +464,33 @@ impl LdapServer {
             // the result structure.
             let lres: Result<Vec<_>, _> = res
                 .into_iter()
-                .map(|e| {
-                    e.to_ldap(
+                .filter_map(|e| {
+                    let person = e.get_uuid();
+                    let mut entry = match e.to_ldap(
                         &mut idm_read.qs_read,
                         self.basedn.as_str(),
                         all_attrs,
                         &l_attrs,
-                    )
+                    ) {
+                        Ok(entry) => entry,
+                        Err(err) => return Some(Err(err)),
+                    };
+                    if let Some(app) = &samba_app {
+                        match ldap_samba::extend_with_samba_account(
+                            &mut idm_read.qs_read,
+                            app,
+                            person,
+                            &mut entry,
+                            all_attrs,
+                            &l_attrs,
+                        ) {
+                            Ok(false) if require_samba_account => return None,
+                            Ok(_) => {}
+                            Err(err) => return Some(Err(err)),
+                        }
+                    }
                     // if okay, wrap in a ldap msg.
-                    .map(|r| sr.gen_result_entry(r))
+                    Some(Ok(sr.gen_result_entry(entry)))
                 })
                 .chain(iter::once(Ok(sr.gen_success())))
                 .collect();

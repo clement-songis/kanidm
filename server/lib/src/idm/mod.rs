@@ -17,6 +17,7 @@ pub mod event;
 pub mod group;
 pub mod identityverification;
 pub mod ldap;
+pub(crate) mod ldap_samba;
 pub mod oauth2;
 pub(crate) mod oauth2_client;
 pub(crate) mod radius;

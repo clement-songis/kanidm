@@ -42,6 +42,7 @@
 
 - [Service Integrations](integrations/readme.md)
   - [LDAP](integrations/ldap.md)
+    - [Samba](integrations/samba.md)
   - [OAuth2](integrations/oauth2.md)
     - [How does OAuth2 work?](integrations/oauth2/how_does_oauth2_work.md)
     - [Custom Claims](integrations/oauth2/custom_claims.md)

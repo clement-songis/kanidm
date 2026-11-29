@@ -169,6 +169,8 @@ pub enum Attribute {
     Replicated,
     Rs256PrivateKeyDer,
     S256,
+    SambaDomainName,
+    SambaDomainSid,
     /// A set of scim schemas. This is similar to a kanidm class.
     #[serde(rename = "schemas")]
     ScimSchemas,
@@ -449,6 +451,8 @@ impl Attribute {
             Attribute::Replicated => ATTR_REPLICATED,
             Attribute::Rs256PrivateKeyDer => ATTR_RS256_PRIVATE_KEY_DER,
             Attribute::S256 => ATTR_S256,
+            Attribute::SambaDomainName => ATTR_SAMBA_DOMAIN_NAME,
+            Attribute::SambaDomainSid => ATTR_SAMBA_DOMAIN_SID,
             Attribute::Scope => ATTR_SCOPE,
             Attribute::ScimSchemas => ATTR_SCIM_SCHEMAS,
             Attribute::SendAfter => ATTR_SEND_AFTER,
@@ -676,6 +680,8 @@ impl Attribute {
             ATTR_REPLICATED => Attribute::Replicated,
             ATTR_RS256_PRIVATE_KEY_DER => Attribute::Rs256PrivateKeyDer,
             ATTR_S256 => Attribute::S256,
+            ATTR_SAMBA_DOMAIN_NAME => Attribute::SambaDomainName,
+            ATTR_SAMBA_DOMAIN_SID => Attribute::SambaDomainSid,
             ATTR_SCIM_SCHEMAS => Attribute::ScimSchemas,
             ATTR_SEND_AFTER => Attribute::SendAfter,
             ATTR_SENT_AT => Attribute::SentAt,

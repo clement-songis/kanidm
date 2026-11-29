@@ -144,6 +144,9 @@ pub struct ScimApplicationPassword {
 pub struct ScimApplicationPasswordCreate {
     pub application_uuid: Uuid,
     pub label: String,
+    /// Also store the NT hash (Samba applications only). It is a password equivalent.
+    #[serde(default)]
+    pub store_nt_hash: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, ToSchema)]
