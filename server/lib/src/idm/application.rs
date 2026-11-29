@@ -4,7 +4,10 @@ use crate::{
     idm::{
         account::Account,
         event::LdapApplicationAuthEvent,
-        server::{IdmServerAuthTransaction, IdmServerProxyWriteTransaction, IdmServerTransaction},
+        server::{
+            IdmServerAuthTransaction, IdmServerProxyReadTransaction,
+            IdmServerProxyWriteTransaction, IdmServerTransaction,
+        },
     },
     prelude::*,
     utils::readable_password_from_random,
@@ -251,6 +254,110 @@ impl GenerateApplicationPasswordEvent {
     }
 }
 
+/// An LDAP application the identity is allowed to bind to, with the identity's
+/// passwords for it.
+#[derive(Debug, Clone)]
+pub struct LdapApplicationSummary {
+    pub uuid: Uuid,
+    pub name: String,
+    pub display_name: String,
+    /// The application serves a Samba domain, so its passwords may store NT hashes.
+    pub samba: bool,
+    pub passwords: Vec<ApplicationPasswordSummary>,
+}
+
+impl LdapApplicationSummary {
+    pub fn has_nt_hash(&self) -> bool {
+        self.passwords.iter().any(|pwd| pwd.nt_hash)
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct ApplicationPasswordSummary {
+    pub uuid: Uuid,
+    pub label: String,
+    pub nt_hash: bool,
+}
+
+impl IdmServerProxyReadTransaction<'_> {
+    /// Lists the LDAP applications whose linked group the identity is a member of.
+    #[instrument(level = "debug", skip_all)]
+    pub fn list_ldap_applications(
+        &mut self,
+        ident: &Identity,
+    ) -> Result<Vec<LdapApplicationSummary>, OperationError> {
+        let ident_uuid = ident.get_uuid();
+        let Some(ident_mo) = ident.get_memberof() else {
+            return Ok(Vec::with_capacity(0));
+        };
+        if ident_mo.is_empty() {
+            return Ok(Vec::with_capacity(0));
+        }
+
+        // Persons have no search access on applications, but membership of the
+        // linked group is precisely what entitles them to know about it.
+        let app_filter = filter!(f_and(vec![
+            f_eq(Attribute::Class, EntryClass::Application.into()),
+            f_or(
+                ident_mo
+                    .iter()
+                    .copied()
+                    .map(|uuid| f_eq(Attribute::LinkedGroup, PartialValue::Refer(uuid)))
+                    .collect()
+            ),
+        ]));
+        let app_entries = self.qs_read.internal_search(app_filter)?;
+
+        let self_filter = filter!(f_eq(Attribute::Uuid, PartialValue::Uuid(ident_uuid)));
+        let self_entries =
+            self.qs_read
+                .impersonate_search_ext(self_filter.clone(), self_filter, ident)?;
+        let passwords = self_entries
+            .first()
+            .and_then(|entry| entry.get_ava_application_password(Attribute::ApplicationPassword));
+
+        let mut apps: Vec<LdapApplicationSummary> = app_entries
+            .iter()
+            .filter_map(|entry| {
+                let uuid = entry.get_uuid();
+                let name = entry.get_ava_single_iname(Attribute::Name)?.to_string();
+                let display_name = entry
+                    .get_ava_single_utf8(Attribute::DisplayName)
+                    .map(str::to_string)
+                    .unwrap_or_else(|| name.clone());
+                let mut app_passwords: Vec<ApplicationPasswordSummary> = passwords
+                    .and_then(|map| map.get(&uuid))
+                    .map(|aps| {
+                        aps.iter()
+                            .map(|ap| ApplicationPasswordSummary {
+                                uuid: ap.uuid,
+                                label: ap.label.clone(),
+                                nt_hash: ap.nt_hash.is_some(),
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                app_passwords.sort_unstable_by(|a, b| a.label.cmp(&b.label));
+
+                let samba = entry
+                    .get_ava_single_utf8(Attribute::SambaDomainSid)
+                    .is_some();
+
+                Some(LdapApplicationSummary {
+                    uuid,
+                    name,
+                    display_name,
+                    samba,
+                    passwords: app_passwords,
+                })
+            })
+            .collect();
+
+        apps.sort_unstable_by(|a, b| a.display_name.cmp(&b.display_name));
+        Ok(apps)
+    }
+}
+
 impl IdmServerProxyWriteTransaction<'_> {
     #[instrument(level = "debug", skip_all)]
     pub fn generate_application_password(
@@ -331,6 +438,97 @@ impl IdmServerProxyWriteTransaction<'_> {
             ));
         }
         Ok(())
+    }
+
+    fn find_application_password(
+        &mut self,
+        target: Uuid,
+        apppwd_id: Uuid,
+    ) -> Result<(ApplicationPassword, Vec<ApplicationPassword>), OperationError> {
+        let entry = self.qs_write.internal_search_uuid(target)?;
+        let map = entry
+            .get_ava_application_password(Attribute::ApplicationPassword)
+            .ok_or(OperationError::NoMatchingEntries)?;
+        let siblings = map
+            .values()
+            .find(|aps| aps.iter().any(|ap| ap.uuid == apppwd_id))
+            .ok_or(OperationError::NoMatchingEntries)?;
+        let found = siblings
+            .iter()
+            .find(|ap| ap.uuid == apppwd_id)
+            .cloned()
+            .ok_or(OperationError::NoMatchingEntries)?;
+        Ok((found, siblings.clone()))
+    }
+
+    /// Changes the label of an application password, keeping its secret.
+    #[instrument(level = "debug", skip_all)]
+    pub fn application_password_rename(
+        &mut self,
+        ident: &Identity,
+        target: Uuid,
+        apppwd_id: Uuid,
+        label: &str,
+    ) -> Result<(), OperationError> {
+        let label = label.trim();
+        if label.is_empty() {
+            return Err(OperationError::EmptyRequest);
+        }
+
+        let (mut ap, siblings) = self.find_application_password(target, apppwd_id)?;
+        // Labels are the identity of a password within an application: a duplicate
+        // would silently overwrite the other password's secret on insert.
+        if siblings
+            .iter()
+            .any(|other| other.uuid != apppwd_id && other.label == label)
+        {
+            return Err(OperationError::InvalidAttribute(
+                "an application password with this label already exists".to_string(),
+            ));
+        }
+        ap.label = label.to_string();
+
+        let modlist = ModifyList::new_list(vec![
+            Modify::Removed(
+                Attribute::ApplicationPassword,
+                PartialValue::Uuid(apppwd_id),
+            ),
+            Modify::Present(
+                Attribute::ApplicationPassword,
+                Value::ApplicationPassword(ap),
+            ),
+        ]);
+
+        self.qs_write
+            .impersonate_modify(
+                &filter!(f_eq(Attribute::Uuid, PartialValue::Uuid(target))),
+                &filter_all!(f_eq(Attribute::Uuid, PartialValue::Uuid(target))),
+                &modlist,
+                ident,
+            )
+            .inspect_err(|err| error!(?err))
+    }
+
+    /// Replaces the secret of an application password, keeping its label and uuid.
+    /// Returns the new cleartext secret.
+    #[instrument(level = "debug", skip_all)]
+    pub fn application_password_regenerate(
+        &mut self,
+        ident: &Identity,
+        target: Uuid,
+        apppwd_id: Uuid,
+    ) -> Result<String, OperationError> {
+        let (ap, _) = self.find_application_password(target, apppwd_id)?;
+        let ev = GenerateApplicationPasswordEvent {
+            ident: ident.clone(),
+            target,
+            application: ap.application,
+            label: ap.label,
+            store_nt_hash: ap.nt_hash.is_some(),
+        };
+        // Generating with an existing label overwrites that password's secret.
+        self.generate_application_password(&ev)
+            .map(|(cleartext, _)| cleartext)
     }
 
     #[instrument(level = "debug", skip_all)]
@@ -612,6 +810,129 @@ mod tests {
 
             assert_eq!(account.apps_pwds.values().count(), 0);
         }
+    }
+
+    #[idm_test]
+    async fn test_idm_application_password_self_management(
+        idms: &IdmServer,
+        _idms_delayed: &mut IdmServerDelayed,
+    ) {
+        let test_usr_uuid = Uuid::new_v4();
+        let test_app_uuid = Uuid::new_v4();
+        let test_grp_uuid = Uuid::new_v4();
+
+        let ct = duration_from_epoch_now();
+        let mut idms_prox_write = idms.proxy_write(ct).await.unwrap();
+
+        let e1 = entry_init!(
+            (Attribute::Class, EntryClass::Object.to_value()),
+            (Attribute::Class, EntryClass::Account.to_value()),
+            (Attribute::Class, EntryClass::Person.to_value()),
+            (Attribute::Name, Value::new_iname("testuser1")),
+            (Attribute::Uuid, Value::Uuid(test_usr_uuid)),
+            (Attribute::DisplayName, Value::new_utf8s("testuser1"))
+        );
+        let e2 = entry_init!(
+            (Attribute::Class, EntryClass::Object.to_value()),
+            (Attribute::Class, EntryClass::Group.to_value()),
+            (Attribute::Name, Value::new_iname("testgroup1")),
+            (Attribute::Uuid, Value::Uuid(test_grp_uuid)),
+            (Attribute::Member, Value::ReferN(test_usr_uuid))
+        );
+        let e3 = entry_init!(
+            (Attribute::Class, EntryClass::Object.to_value()),
+            (Attribute::Class, EntryClass::Account.to_value()),
+            (Attribute::Class, EntryClass::ServiceAccount.to_value()),
+            (Attribute::Class, EntryClass::Application.to_value()),
+            (Attribute::DisplayName, Value::new_utf8s("Mail")),
+            (Attribute::Name, Value::new_iname("mail")),
+            (Attribute::Uuid, Value::Uuid(test_app_uuid)),
+            (Attribute::LinkedGroup, Value::Refer(test_grp_uuid))
+        );
+        let ce = CreateEvent::new_internal(vec![e1, e2, e3]);
+        assert!(idms_prox_write.qs_write.create(&ce).is_ok());
+
+        let internal = Identity::from_internal();
+        let generate = |label: &str| {
+            GenerateApplicationPasswordEvent::new_internal(
+                test_usr_uuid,
+                test_app_uuid,
+                label.to_string(),
+            )
+        };
+        let (first_secret, first_uuid) = idms_prox_write
+            .generate_application_password(&generate("first"))
+            .expect("Failed to create application password");
+        idms_prox_write
+            .generate_application_password(&generate("second"))
+            .expect("Failed to create application password");
+
+        // A rename must never collide with a sibling label, which would overwrite its secret.
+        assert!(matches!(
+            idms_prox_write.application_password_rename(
+                &internal,
+                test_usr_uuid,
+                first_uuid,
+                "second"
+            ),
+            Err(OperationError::InvalidAttribute(_))
+        ));
+        assert!(matches!(
+            idms_prox_write.application_password_rename(&internal, test_usr_uuid, first_uuid, "  "),
+            Err(OperationError::EmptyRequest)
+        ));
+        idms_prox_write
+            .application_password_rename(&internal, test_usr_uuid, first_uuid, "renamed")
+            .expect("Failed to rename application password");
+
+        assert!(idms_prox_write.commit().is_ok());
+
+        async fn verify(idms: &IdmServer, usr: Uuid, app: Uuid, secret: &str) -> bool {
+            let mut idms_prox_read = idms.proxy_read().await.unwrap();
+            let usr_entry = idms_prox_read
+                .qs_read
+                .internal_search_uuid(usr)
+                .expect("Failed to search user");
+            let app_entry = idms_prox_read
+                .qs_read
+                .internal_search_uuid(app)
+                .expect("Failed to search application");
+            let account = Account::try_from_entry_ro(&usr_entry, &mut idms_prox_read.qs_read)
+                .expect("Invalid account");
+            let app = Application::try_from_entry_ro(&app_entry, &mut idms_prox_read.qs_read)
+                .expect("Invalid application");
+            account
+                .verify_application_password(&app, secret)
+                .expect("Failed to verify")
+                .is_some()
+        }
+
+        // Renaming keeps the secret.
+        assert!(verify(idms, test_usr_uuid, test_app_uuid, first_secret.as_str()).await);
+
+        let mut idms_prox_write = idms.proxy_write(duration_from_epoch_now()).await.unwrap();
+        let new_secret = idms_prox_write
+            .application_password_regenerate(&internal, test_usr_uuid, first_uuid)
+            .expect("Failed to regenerate application password");
+        assert!(idms_prox_write.commit().is_ok());
+
+        assert!(!verify(idms, test_usr_uuid, test_app_uuid, first_secret.as_str()).await);
+        assert!(verify(idms, test_usr_uuid, test_app_uuid, new_secret.as_str()).await);
+
+        let mut idms_prox_read = idms.proxy_read().await.unwrap();
+        let usr_entry = idms_prox_read
+            .qs_read
+            .internal_search_uuid(test_usr_uuid)
+            .expect("Failed to search user");
+        let ident = Identity::from_impersonate_entry_readonly(usr_entry);
+        let apps = idms_prox_read
+            .list_ldap_applications(&ident)
+            .expect("Failed to list applications");
+        assert_eq!(apps.len(), 1);
+        assert_eq!(apps[0].uuid, test_app_uuid);
+        let labels: Vec<&str> = apps[0].passwords.iter().map(|p| p.label.as_str()).collect();
+        assert_eq!(labels, vec!["renamed", "second"]);
+        assert_eq!(apps[0].passwords[0].uuid, first_uuid);
     }
 
     // Test apitoken for application entries

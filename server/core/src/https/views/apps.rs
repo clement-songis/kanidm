@@ -10,6 +10,7 @@ use axum::{
 use axum_htmx::HxPushUrl;
 
 use kanidm_proto::internal::{AppLink, UserAuthToken};
+use kanidmd_lib::idm::application::LdapApplicationSummary;
 
 use super::{constants::Urls, navbar::NavbarCtx};
 use crate::https::{
@@ -30,6 +31,7 @@ struct AppsView {
 #[template(path = "apps_partial.html")]
 struct AppsPartialView {
     apps: Vec<AppLink>,
+    ldap_apps: Vec<LdapApplicationSummary>,
 }
 
 pub(crate) async fn view_apps_get(
@@ -46,13 +48,20 @@ pub(crate) async fn view_apps_get(
         .handle_list_applinks(client_auth_info.clone(), kopid.eventid)
         .await
         .map_err(|old| HtmxError::new(&kopid, old, domain_info.clone()))?;
+    let ldap_apps = state
+        .qe_r_ref
+        .handle_list_ldap_applications(client_auth_info.clone(), kopid.eventid)
+        .await
+        .map_err(|old| HtmxError::new(&kopid, old, domain_info.clone()))?;
     let uat: &UserAuthToken = client_auth_info
         .pre_validated_uat()
         .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))?;
 
-    let apps_partial = AppsPartialView { apps: app_links };
+    let apps_partial = AppsPartialView {
+        apps: app_links,
+        ldap_apps,
+    };
 
-    println!("{:?}", uat.ui_hints);
     Ok({
         let apps_view = AppsView {
             navbar_ctx: NavbarCtx::new(domain_info, &uat.ui_hints),

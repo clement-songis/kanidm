@@ -1530,6 +1530,25 @@ impl QueryServerReadV1 {
         skip_all,
         fields(uuid = ?eventid)
     )]
+    pub async fn handle_list_ldap_applications(
+        &self,
+        client_auth_info: ClientAuthInfo,
+        eventid: Uuid,
+    ) -> Result<Vec<kanidmd_lib::idm::application::LdapApplicationSummary>, OperationError> {
+        let ct = duration_from_epoch_now();
+        let mut idms_prox_read = self.idms.proxy_read().await?;
+        let ident = idms_prox_read
+            .validate_client_auth_info_to_ident(client_auth_info, ct)
+            .inspect_err(|err| error!(?err, "Invalid identity"))?;
+
+        idms_prox_read.list_ldap_applications(&ident)
+    }
+
+    #[instrument(
+        level = "info",
+        skip_all,
+        fields(uuid = ?eventid)
+    )]
     pub async fn handle_auth_valid(
         &self,
         client_auth_info: ClientAuthInfo,

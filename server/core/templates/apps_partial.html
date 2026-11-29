@@ -3,7 +3,7 @@
 		<h1>Applications</h1>
 		<p>Applications you have access to with your account.</p>
 	</div>
-	(% if apps.is_empty() %)
+	(% if apps.is_empty() && ldap_apps.is_empty() %)
 	<div class="empty-state">
 		<img src="/pkg/img/kani-waving.svg?v=((crate::https::cache_buster::get_cache_buster_key()))" alt="" />
 		<h2>No applications yet</h2>
@@ -27,6 +27,18 @@
 			<span class="app-tile-name">(( display_name ))</span>
 		</a>
 		(% endmatch %)
+		(% endfor %)
+		(% for app in ldap_apps %)
+		<a class="app-tile" href="/ui/app_passwords#app-(( app.name ))">
+			<span class="badge">LDAP</span>
+			<span class="app-tile-icon">
+				<img class="placeholder" src="/pkg/img/icons/building-lock.svg?v=((crate::https::cache_buster::get_cache_buster_key()))" alt="" />
+			</span>
+			<span class="app-tile-name">(( app.display_name ))</span>
+			<span class="app-tile-meta">
+				(% if app.passwords.is_empty() %)No password yet(% else if app.passwords.len() == 1 %)1 password(% else %)(( app.passwords.len() )) passwords(% endif %)
+			</span>
+		</a>
 		(% endfor %)
 	</div>
 	(% endif %)

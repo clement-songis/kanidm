@@ -19,6 +19,7 @@ use kanidmd_lib::{
 };
 
 mod admin;
+mod app_passwords;
 mod apps;
 pub(crate) mod constants;
 mod cookies;
@@ -128,6 +129,7 @@ pub fn view_router(state: ServerState) -> Router<ServerState> {
         .route("/profile", get(profile::view_profile_get))
         .route("/profile/diff", get(profile::view_profile_get))
         .route("/radius", get(radius::view_radius_get))
+        .route("/app_passwords", get(app_passwords::view_app_passwords_get))
         .route("/unlock", get(login::view_reauth_to_referer_get))
         .route("/logout", get(login::view_logout_get));
 
@@ -151,6 +153,22 @@ pub fn view_router(state: ServerState) -> Router<ServerState> {
             post(reset::view_add_ssh_publickey),
         )
         .route("/radius/generate", post(radius::view_radius_post))
+        .route(
+            "/api/app_passwords/create",
+            post(app_passwords::view_app_password_create_post),
+        )
+        .route(
+            "/api/app_passwords/rename",
+            post(app_passwords::view_app_password_rename_post),
+        )
+        .route(
+            "/api/app_passwords/regenerate",
+            post(app_passwords::view_app_password_regenerate_post),
+        )
+        .route(
+            "/api/app_passwords/delete",
+            post(app_passwords::view_app_password_delete_post),
+        )
         .route(
             "/api/check_password_strength",
             post(reset::check_pwd_strength),
