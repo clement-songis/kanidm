@@ -1,12 +1,12 @@
 (% extends "login_base.html" %)
 
 (% block logincontainer %)
-<label for="Backup Code" class="form-label">Backup Code</label>
-<form id="login" action="/ui/login/backup_code" method="post">
-	<div class="input-group mb-3">
+<form id="login" action="/ui/login/backup_code" method="post" class="stack">
+	<div class="field">
+		<label for="backupcode">Backup code</label>
 		<input
 			autofocus=true
-			class="autofocus form-control"
+			class="autofocus input mono"
 			id="backupcode"
 			name="backupcode"
 			type="password"
@@ -14,11 +14,6 @@
 			required=true
 		/>
 	</div>
-	<div class="input-group mb-3 justify-content-md-center">
-		<button
-			type="submit"
-			class="btn btn-primary"
-		>Submit</button>
-	</div>
+	<button type="submit" class="btn btn-primary btn-block">Verify</button>
 </form>
 (% endblock %)

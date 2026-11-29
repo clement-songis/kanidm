@@ -1,91 +1,87 @@
 (% extends "user_settings_partial_base.html" %)
 
-(% block selected_setting_group %)
-Profile
-(% endblock %)
+(% block selected_setting_group %)Profile(% endblock %)
+(% block selected_setting_description %)<p>Your personal information as known by this identity provider.</p>(% endblock %)
 
 (% macro string_attr(dispname, name, value, editable, attribute) %)
 (% if scim_effective_access.search.check(&attribute) %)
-<div class="row g-0 mt-3">
-    <label for="person(( name ))" class="col-12 col-md-3 col-lg-2 col-form-label fw-bold py-0">(( dispname ))</label>
-    <div class="col-12 col-md-8 col-lg-6">
-        (% if scim_effective_access.modify_present.check(&attribute) %)
-        <input class="form-control py-0" id="person(( name ))" name="(( name ))" value="(( value ))">
-        (% else %)
-        <input readonly class="form-control-plaintext py-0" id="person(( name ))" name="(( name ))" value="(( value ))">
-        (% endif %)
-    </div>
-</div>
+    <label for="person(( name ))">(( dispname ))</label>
+    (% if scim_effective_access.modify_present.check(&attribute) %)
+    <input class="input" id="person(( name ))" name="(( name ))" value="(( value ))">
+    (% else %)
+    <input readonly class="input plain" id="person(( name ))" name="(( name ))" value="(( value ))">
+    (% endif %)
 (% endif %)
 (% endmacro %)
 
 (% block settings_window %)
 
-<form id="user_settings_container" class="needs-validation"
+<form id="user_settings_container"
       hx-post="/ui/api/user_settings/edit_profile"
       hx-target="#main"
       hx-swap="outerHTML"
       hx-validate="true"
-      hx-ext="bs-validation"
+      hx-ext="form-validation"
       novalidate>
-    (% call string_attr("Name", "name", person.name, true, Attribute::Name) %)(% endcall %)
-
-    (% call string_attr("Display Name", "displayname", person.displayname, true, Attribute::DisplayName) %)(% endcall %)
+    <section class="section">
+        <div class="section-header">
+            <div>
+                <h2>Identity</h2>
+                <p>How you appear to applications and other users.</p>
+            </div>
+        </div>
+        <div class="form-grid">
+            (% call string_attr("Username", "name", person.name, true, Attribute::Name) %)(% endcall %)
+            (% call string_attr("Display name", "displayname", person.displayname, true, Attribute::DisplayName) %)(% endcall %)
+        </div>
+    </section>
 
     (% let can_edit_email = rw_active && scim_effective_access.modify_present.check(&Attribute::Mail) %)
-    <div class="mb-2">
-        <div class="mt-3 mb-2 col-12 col-md-11 col-lg-8">
-            <label for="profileEmail" class="fw-bold">Email addresses (% if can_edit_email %)(select primary)(% endif %)</label>
+    <section class="section">
+        <div class="section-header">
+            <div>
+                <h2>Email addresses</h2>
+                <p>(% if can_edit_email %)Select the primary address used for notifications.(% else %)Addresses linked to your account.(% endif %)</p>
+            </div>
             (% if can_edit_email %)
-            <a class="cursor-pointer float-end"
+            <button type="button" class="btn btn-sm"
                hx-get="/ui/api/user_settings/add_email"
                hx-target="#emailAddresses"
                hx-include="#emailAddresses :last-child .email-index-state"
                hx-swap="beforeend">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" class="bi bi-plus-square"
-                     viewBox="0 0 16 16" width="20" height="20">
-                    <path d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2z"></path>
-                    <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4"></path>
-                </svg>
-            </a>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                Add address
+            </button>
             (% endif %)
         </div>
-        <div>
-            <div class="row g-0">
-                <div class="col-12 col-md-11 col-lg-8" id="emailAddresses">
-                    (% for (index, email) in person.mails.iter().enumerate() %)
-                    (% let value = email.value.clone() %)
-                    (% let primary = email.primary %)
-                    (% let can_edit = can_edit_email %)
+        <div id="emailAddresses" class="stack stack-sm">
+            (% for (index, email) in person.mails.iter().enumerate() %)
+            (% let value = email.value.clone() %)
+            (% let primary = email.primary %)
+            (% let can_edit = can_edit_email %)
 
-                    (% include "user_settings/form_email_entry_partial.html" %)
+            (% include "user_settings/form_email_entry_partial.html" %)
 
-                    (% endfor %)
-                </div>
-            </div>
+            (% endfor %)
         </div>
-    </div>
+        (% if person.mails.is_empty() && !can_edit_email %)
+        <p class="muted">No email address is linked to your account.</p>
+        (% endif %)
+    </section>
 
-    <!-- Edit button -->
-    <div class="pt-4">
+    <div class="form-actions">
         (% if rw_active %)
-        <button class="btn btn-primary" type="submit">Save</button>
-        (% else %)
-        <a href="/ui/unlock"
-              (% if !rw_possible %)disabled(% endif %)
-          >
-            <button
-              class="btn btn-primary"
-              type="button"
-              (% if !rw_possible %)
-              disabled
-              alt="Your session is read-only and may not make changes."
-              (% endif %)
-              >Unlock Edit 🔒</button>
+        <button class="btn btn-primary" type="submit">Review changes</button>
+        (% else if rw_possible %)
+        <a href="/ui/unlock" class="btn btn-primary">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+            Unlock to edit
         </a>
+        (% else %)
+        <button class="btn btn-primary" type="button" disabled
+            title="Your session is read-only and may not make changes.">Unlock to edit</button>
         (% endif %)
     </div>
 </form>
 
 (% endblock %)
-

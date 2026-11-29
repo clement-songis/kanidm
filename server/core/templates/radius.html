@@ -1,31 +1,39 @@
 (% extends "user_settings_partial_base.html" %)
 
-(% block selected_setting_group %)
-RADIUS
-(% endblock %)
+(% block selected_setting_group %)RADIUS(% endblock %)
+(% block selected_setting_description %)<p>Used to connect to Wi-Fi and VPN networks that authenticate with RADIUS.</p>(% endblock %)
 
 (% block settings_window %)
-<div id="radiusUpdateDynamicSection">
-    <div>
-        (% if let Some(radius_password) = radius_password %)
-        <p><strong>RADIUS Password:</strong> (( radius_password )) </p>
-        <p>
-            <button type="button" class="btn btn-primary"
+<section class="section" id="radiusUpdateDynamicSection">
+    (% if let Some(radius_password) = radius_password %)
+    <div class="stack">
+        <div class="field">
+            <span class="label">RADIUS password</span>
+            <div class="secret-box">
+                <code id="radius-secret">(( radius_password ))</code>
+                <button type="button" class="btn btn-sm" data-copy-target="radius-secret"><span data-copy-label>Copy</span></button>
+            </div>
+        </div>
+        <div>
+            <button type="button" class="btn"
                 hx-post="/ui/radius/generate"
-                hx-target="div#main">
-                Regenerate RADIUS password
+                hx-target="div#main"
+                hx-confirm="Regenerate your RADIUS password? Devices using the current one will need to be updated.">
+                Regenerate password
             </button>
-        </p>
-        (% else %)
-        <p>RADIUS password not generated</p>
-        <p>
-            <button type="button" class="btn btn-primary"
-                hx-post="/ui/radius/generate"
-                hx-target="div#main">
-                Generate RADIUS password
-            </button>
-        </p>
-        (% endif %)
+        </div>
     </div>
-</div>
+    (% else %)
+    <div class="stack">
+        <p class="muted">You have not generated a RADIUS password yet.</p>
+        <div>
+            <button type="button" class="btn btn-primary"
+                hx-post="/ui/radius/generate"
+                hx-target="div#main">
+                Generate password
+            </button>
+        </div>
+    </div>
+    (% endif %)
+</section>
 (% endblock %)

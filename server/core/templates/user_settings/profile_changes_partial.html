@@ -1,10 +1,7 @@
 (% extends "user_settings_partial_base.html" %)
 
-(% block selected_setting_group %)
-Profile Difference
-(% endblock %)
-
-(% block settings_vertical_point %)lg(% endblock %)
+(% block selected_setting_group %)Review changes(% endblock %)
+(% block selected_setting_description %)<p>Check the changes below before applying them to your profile.</p>(% endblock %)
 
 (% block settings_window %)
 
@@ -25,84 +22,69 @@ Profile Difference
     <input type="hidden" name="new_primary_mail" value="(( new_primary_mail ))"/>
     (% endif %)
 
-    <table class="table table-bordered overflow-x-scroll">
+    <div class="table-wrap">
+    <table class="table">
         <thead>
         <tr>
             <th scope="col">Attribute</th>
-            <th scope="col">Old value</th>
-            <th scope="col">New value</th>
+            <th scope="col">Current</th>
+            <th scope="col">New</th>
         </tr>
         </thead>
+        <tbody>
         (% if person.name != new_attrs.account_name %)
         <tr>
             <th scope="row">Username</th>
-            <td class="text-break">(( person.name ))</td>
-            <td class="text-break">(( new_attrs.account_name ))</td>
+            <td class="break diff-old">(( person.name ))</td>
+            <td class="break diff-new">(( new_attrs.account_name ))</td>
         </tr>
         (% endif %)
 
         (% if person.displayname != new_attrs.display_name %)
         <tr>
             <th scope="row">Display name</th>
-            <td class="text-break">(( person.displayname ))</td>
-            <td class="text-break">(( new_attrs.display_name ))</td>
+            <td class="break diff-old">(( person.displayname ))</td>
+            <td class="break diff-new">(( new_attrs.display_name ))</td>
         </tr>
         (% endif %)
         (% if !emails_are_same %)
         <tr>
-            <th scope="row">Primary Email</th>
-            <td class="text-break">
-                <ul class="ps-3 list-unstyled">
-                    <li class="text-nowrap">(( primary_mail.clone().unwrap_or("none".to_string()) ))</li>
-                </ul>
-            </td>
-            <td class="text-break">
-                <ul class="ps-3 list-unstyled">
-                    <li class="text-nowrap">(( new_primary_mail.clone().unwrap_or("none".to_string()) ))</li>
-                </ul>
-            </td>
+            <th scope="row">Primary email</th>
+            <td class="break diff-old">(( primary_mail.clone().unwrap_or("none".to_string()) ))</td>
+            <td class="break diff-new">(( new_primary_mail.clone().unwrap_or("none".to_string()) ))</td>
         </tr>
         <tr>
-            <th scope="row">Secondary Emails</th>
-            <td class="text-break">
-                <ul class="ps-3 list-unstyled">
-                    (% for email in person.mails %)
-                    (% if !email.primary %)
-                    <li class="text-nowrap">(( email.value ))</li>
-                    (% endif %)
-                    (% endfor %)
-                </ul>
+            <th scope="row">Secondary emails</th>
+            <td class="break diff-old">
+                (% for email in person.mails %)
+                (% if !email.primary %)
+                <div>(( email.value ))</div>
+                (% endif %)
+                (% endfor %)
             </td>
-            <td class="text-break">
-                <ul class="ps-3 list-unstyled">
-                    (% for email in new_attrs.emails %)
-                    (% if !email.primary %)
-                    <li class="text-nowrap">(( email.value ))</li>
-                    (% endif %)
-                    (% endfor %)
-                </ul>
+            <td class="break diff-new">
+                (% for email in new_attrs.emails %)
+                (% if !email.primary %)
+                <div>(( email.value ))</div>
+                (% endif %)
+                (% endfor %)
             </td>
         </tr>
         (% endif %)
+        </tbody>
     </table>
+    </div>
 
-    <div class="pt-4" hx-target="#user_settings_container" hx-swap="outerHTML">
+    <div class="form-actions" hx-target="#user_settings_container" hx-swap="outerHTML">
         (% if can_rw %)
-        <button class="btn btn-danger" type="button" hx-get="/ui/profile" hx-target="body" hx-swap="outerHTML">Discard
-            Changes
-        </button>
         <button class="btn btn-primary" type="button" hx-post="/ui/api/user_settings/confirm_profile" hx-target="body"
-                hx-swap="outerHTML">Confirm Changes
-        </button>
+                hx-swap="outerHTML">Apply changes</button>
+        <button class="btn" type="button" hx-get="/ui/profile" hx-target="body" hx-swap="outerHTML">Discard</button>
         (% else %)
-        <a href="/ui/unlock">
-            <!-- TODO: at the moment, session expiring here means progress is lost. Do we just show an error screen ? We can't pass the update state through the reauth session, and we don't have profile update sessions like cred update. -->
-            <button class="btn btn-primary" type="button">Unlock Confirm 🔓</button>
-        </a>
+        <a href="/ui/unlock" class="btn btn-primary">Unlock to confirm</a>
         (% endif %)
     </div>
 
 </form>
 
 (% endblock %)
-

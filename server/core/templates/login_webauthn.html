@@ -8,25 +8,19 @@
     src="/pkg/pkhtml.js?v=((crate::https::cache_buster::get_cache_buster_key()))"
     defer></script>
 
-<div class="justify-content-center">
-    (% if passkey %)
-    <form
-        id="cred-form"
-        action="/ui/login/passkey"
-        method="POST"
-        data-challenge="(( challenge ))"
-        >
-        <input hidden="hidden" name="cred" id="cred">
-        <button hx-disable type="button" autofocus class="btn btn-primary"
-            id="start-passkey-button">Use Passkey</button>
-    </form>
-    (% else %)
-    <form id="cred-form" action="/ui/login/seckey" method="POST">
-        <input hidden="hidden" name="cred" id="cred">
-        <button hx-disable type="button" autofocus class="btn btn-primary"
-             id="start-seckey-button">Use Security Key</button>
-    </form>
-    (% endif %)
-</div>
-
+(% if passkey %)
+<form id="cred-form" action="/ui/login/passkey" method="POST" data-challenge="(( challenge ))" class="stack">
+    <p class="muted text-center">Use the passkey stored on this device or on your phone.</p>
+    <input hidden="hidden" name="cred" id="cred">
+    <button hx-disable type="button" autofocus class="btn btn-primary btn-block"
+        id="start-passkey-button">Use passkey</button>
+</form>
+(% else %)
+<form id="cred-form" action="/ui/login/seckey" method="POST" class="stack">
+    <p class="muted text-center">Insert or tap your security key.</p>
+    <input hidden="hidden" name="cred" id="cred">
+    <button hx-disable type="button" autofocus class="btn btn-primary btn-block"
+         id="start-seckey-button">Use security key</button>
+</form>
+(% endif %)
 (% endblock %)

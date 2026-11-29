@@ -1,7 +1,7 @@
-<li class="mb-2">
+<li>
     <div class="input-group">
-        <input type="(( type ))" class="form-control" name="(( name ))" value="(( value ))" hx-validate="true" required>
-        (% if can_rw %)<button type="button" class="btn btn-secondary kanidm-remove-list-entry">Remove</button>(% endif %)
+        <input type="(( type ))" class="input" name="(( name ))" value="(( value ))" hx-validate="true" required>
+        (% if can_rw %)<button type="button" class="btn kanidm-remove-list-entry">Remove</button>(% endif %)
     </div>
-    <div class="invalid-feedback">(( invalid_feedback ))</div>
+    <div class="field-error">(( invalid_feedback ))</div>
 </li>

@@ -2,8 +2,9 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="theme-color" content="white" />
-		<meta name="viewport" content="width=device-width" />
+		<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#0e1117" media="(prefers-color-scheme: dark)" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<!-- https://htmx.org/docs/#response-handling -->
 		<meta name="htmx-config" content='{
 	        "includeIndicatorStyles": false,
@@ -18,31 +19,20 @@
 		(% include "base_icons.html" %)
 
 		<link rel="stylesheet"
-			href="/pkg/external/bootstrap.min.css?v=((crate::https::cache_buster::get_cache_buster_key()))"
-			integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" />
-		<script
-			src="/pkg/external/bootstrap.bundle.min.js?v=((crate::https::cache_buster::get_cache_buster_key()))"
-			integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"></script>
+			href="/pkg/style.css?v=((crate::https::cache_buster::get_cache_buster_key()))" />
+		<link rel="stylesheet"
+			href="/pkg/override.css?v=((crate::https::cache_buster::get_cache_buster_key()))" />
 		<script
 			src="/pkg/external/htmx.min.1.9.12.js?v=((crate::https::cache_buster::get_cache_buster_key()))"
 			integrity="sha384-ujb1lZYygJmzgSwoxRggbCHcjc0rB2XoQrxeTUQyRjrOnlCoYta87iKBWq3EsdM2"></script>
 		<script
-			src="/pkg/style.js?v=((crate::https::cache_buster::get_cache_buster_key()))"
+			src="/pkg/ui.js?v=((crate::https::cache_buster::get_cache_buster_key()))"
 			defer></script>
-		<link rel="stylesheet"
-			href="/pkg/style.css?v=((crate::https::cache_buster::get_cache_buster_key()))" />
-		<link rel="stylesheet"
-			href="/pkg/override.css?v=((crate::https::cache_buster::get_cache_buster_key()))" />
 
 		(% block head %)(% endblock %)
 	</head>
-	<body hx-boost="false" class="flex-column d-flex h-100">
+	<body hx-boost="false">
 		(% block body %)(% endblock %)
-		<footer class="footer mt-auto py-3 bg-body-tertiary text-end">
-			<div class="container">
-				<span title="Kanidm ((crate::KANIDM_PKG_VERSION))" class="text-muted">Powered by <a
-						href="https://kanidm.com">Kanidm</a></span>
-			</div>
-		</footer>
+		(% include "footer.html" %)
 	</body>
 </html>

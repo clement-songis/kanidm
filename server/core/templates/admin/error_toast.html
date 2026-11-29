@@ -1,12 +1,10 @@
 <div hx-swap-oob="beforeend:#toast-container">
-    <div id="permissionDeniedToast" class="toast show" role="alert" aria-live="assertive" aria-atomic="true">
-        <div class="toast-header">
-            <strong class="me-auto">Error</strong>
-            <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+    <div id="permissionDeniedToast" class="toast toast-error" role="alert">
+        <div class="grow">
+            <div class="toast-title">Error</div>
+            <div class="break">(( err_code ))</div>
+            <div class="small subtle mono">OpId: (( operation_id ))</div>
         </div>
-        <div class="toast-body">
-            (( err_code ))<br>
-            OpId: (( operation_id ))
-        </div>
+        <button type="button" class="toast-close" data-dismiss="toast" aria-label="Close">&times;</button>
     </div>
 </div>

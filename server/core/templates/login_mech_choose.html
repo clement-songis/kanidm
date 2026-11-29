@@ -1,23 +1,17 @@
 (% extends "login_base.html" %)
 
 (% block logincontainer %)
-<div class="container">
-	<p>Choose how to proceed:</p>
-</div>
-<div class="container">
-	<ul class="list-unstyled">
-		(% for mech in mechs %)
-		<li class="text-center mb-2">
-			<form id="login" action="/ui/login/mech_choose" method="post">
-				<input type="hidden" id="mech" name="mech" value="(( mech.value ))" />
-				<button
-					(% if mech.autofocus %)autofocus(% endif %)
-					type="submit"
-					class="btn btn-primary"
-				>(( mech.name ))</button>
-			</form>
-		</li>
-		(% endfor %)
-	</ul>
+<h2>Choose how to sign in</h2>
+<div class="stack stack-sm">
+	(% for mech in mechs %)
+	<form action="/ui/login/mech_choose" method="post">
+		<input type="hidden" name="mech" value="(( mech.value ))" />
+		<button
+			(% if mech.autofocus %)autofocus(% endif %)
+			type="submit"
+			class="btn btn-block(% if loop.first %) btn-primary(% endif %)"
+		>(( mech.name ))</button>
+	</form>
+	(% endfor %)
 </div>
 (% endblock %)

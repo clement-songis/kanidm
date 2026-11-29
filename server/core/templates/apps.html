@@ -5,9 +5,11 @@
 (% endblock %)
 
 (% block main %)
-	<main class="container-lg">
-		<h2>Applications</h2>
-		<hr />
+	<main class="page">
+		<div class="page-header">
+			<h1>Applications</h1>
+			<p>Applications you have access to with your account.</p>
+		</div>
 		<div id="app-results" aria-live="polite">
 			(( apps_partial|safe ))
 		</div>

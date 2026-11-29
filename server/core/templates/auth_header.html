@@ -1,0 +1,8 @@
+<div class="auth-header">
+	(% if domain_info.image().is_some() %)
+	<img src="/ui/images/domain" alt="" class="auth-logo" />
+	(% else %)
+	<img src="/pkg/img/logo-square.svg?v=((crate::https::cache_buster::get_cache_buster_key()))" alt="" class="auth-logo" />
+	(% endif %)
+	<h1>(( domain_info.display_name() ))</h1>
+</div>

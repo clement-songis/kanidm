@@ -7,38 +7,30 @@
 (% endblock %)
 
 (% block content %)
-		<p>Enter your email to recover your account</p>
-
 		<form
 			id="protected_form"
 			action="#"
 			method="post"
+			class="stack"
 			data-nonce-hex="(( csrf.nonce_hex ))"
 			data-mask-hex="(( csrf.mask_hex ))"
 			data-related-input-id="(( csrf.related_input_id ))"
 			>
-			<input type="hidden" id="protected_form_solution_hex" name="solution_hex" type="text" />
-			<input
-				type="hidden"
-				id="protected_form_timestamp_hex"
-				name="timestamp_hex"
-				type="text"
-			/>
-			<div class="input-group mb-3">
+			<input type="hidden" id="protected_form_solution_hex" name="solution_hex" />
+			<input type="hidden" id="protected_form_timestamp_hex" name="timestamp_hex" />
+			<div class="field">
+				<label for="email">Email address</label>
 				<input
 					autofocus=true
-					class="autofocus form-control"
+					class="autofocus input"
 					id="email"
 					name="email"
 					type="email"
 					autocomplete="email"
 					required="true"
 				/>
+				<span class="hint">We will send recovery instructions to this address.</span>
 			</div>
-			<div class="input-group mb-3 justify-content-md-center">
-				<button id="protected_form_submit" 
-					class="btn btn-primary"
-					type="submit">Submit</button>
-			</div>
+			<button id="protected_form_submit" class="btn btn-primary btn-block" type="submit">Send recovery email</button>
 		</form>
 (% endblock %)
