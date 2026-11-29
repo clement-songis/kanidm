@@ -2,39 +2,44 @@
 
 ## Development Principles
 
-As a piece of software that stores the identities of people, the project becomes bound to social and political matters.
-The decisions we make have consequences on many people - many who never have the chance to choose what software is used
+As a piece of software that stores the identities of people, the project becomes bound to social and
+political matters.
+The decisions we make have consequences on many people - many who never have the chance to choose
+what software is used
 to store their identities (think employees in a business, or the users of a website).
 
-This means we have a responsibility to not only be aware of our impact on our direct users (developers, system
-administrators, dev ops, security and more) but also the impact on indirect consumers - many of who are unlikely to be
+This means we have a responsibility to not only be aware of our impact on our direct users
+(developers, system
+administrators, dev ops, security and more) but also the impact on indirect consumers - many of who
+are unlikely to be
 in a position to contact us to ask for changes and help.
 
 ### Ethics / Rights
 
 If you have not already, please see our documentation on [rights and ethics](developer_ethics.md)
 
-### AI / LLM Policy
-
-If you have not already, please see our policy on [AI/LLM usage](ai_llm_policy.md)
-
 ### Humans First
 
-We must at all times make decisions that put humans first. We must respect all cultures, languages and identities and
+We must at all times make decisions that put humans first. We must respect all cultures, languages
+and identities and
 how they are represented.
 
 We will never put a burden on the user to correct for poor designs on our part.
 
-This may mean we make technical choices that are difficult or more complex, or different to "how things have always been
+This may mean we make technical choices that are difficult or more complex, or different to "how
+things have always been
 done". But we do this to ensure that all people can have their identities stored how they choose.
 
-For example, any user may change their name, display name and legal name at any time. Many applications will break as
-they primary key from name when this occurs. But this is the fault of the application. Name changes must be allowed. Our
+For example, any user may change their name, display name and legal name at any time. Many
+applications will break as
+they primary key from name when this occurs. But this is the fault of the application. Name changes
+must be allowed. Our
 job as technical experts is to allow that to happen.
 
 ### Correct and Simple
 
-As a piece of security sensitive software we must always put correctness first. All code must have tests. All developers
+As a piece of security sensitive software we must always put correctness first. All code must have
+tests. All developers
 must be able to run all tests on their machine and environment of choice.
 
 This means that the following must always work:
@@ -44,15 +49,19 @@ git clone ...
 cargo test
 ```
 
-If a test or change would require extra requirements or preconfiguration (such as setting up an external database or
-service), then we can no longer provide the above. Testing must be easy and accessible - otherwise people will not run
+If a test or change would require extra requirements or preconfiguration (such as setting up an
+external database or
+service), then we can no longer provide the above. Testing must be easy and accessible - otherwise
+people will not run
 the tests, leading to poor quality.
 
-The project must be simple. Any one should be able to understand how it works and why those decisions were made.
+The project must be simple. Any one should be able to understand how it works and why those
+decisions were made.
 
 ### Hierarchy of Controls
 
-When a possible risk arises we should always consider the [hierarchy of controls]. In descedending order of priority
+When a possible risk arises we should always consider the [hierarchy of controls]. In descedending
+order of priority
 
 - Elimination - eliminate the risk from existing
 - Substitution - replace the risk with something less dangerous
@@ -64,19 +73,24 @@ When a possible risk arises we should always consider the [hierarchy of controls
 
 ### Languages
 
-The core server will (for now) always be written in Rust. This is due to the strong type guarantees it gives, and how
+The core server will (for now) always be written in Rust. This is due to the strong type guarantees
+it gives, and how
 that can help raise the quality of our project.
 
 ### Over-Configuration
 
-Configuration will be allowed, but only if it does not impact the statements above. Having configuration is good, but
-allowing too much (i.e. a scripting engine for security rules) can give deployments the ability to violate human first
+Configuration will be allowed, but only if it does not impact the statements above. Having
+configuration is good, but
+allowing too much (i.e. a scripting engine for security rules) can give deployments the ability to
+violate human first
 principles, which reflects badly on us.
 
-In addition every extra configuration item expands our testing matrix exponentially. We should optimally only offer one
+In addition every extra configuration item expands our testing matrix exponentially. We should
+optimally only offer one
 path that is correct for all users unless no other options are possible.
 
-All configuration items, must be constrained to fit within our principles so that every Kanidm deployment, will aim to
+All configuration items, must be constrained to fit within our principles so that every Kanidm
+deployment, will aim to
 provide a positive experience to all people.
 
 ### AI Usage
@@ -85,9 +99,11 @@ We do not allow AI generated content in this project.
 
 ## Setup the Server
 
-It's important before you start trying to write code and contribute that you understand what Kanidm does and its goals.
+It's important before you start trying to write code and contribute that you understand what Kanidm
+does and its goals.
 
-An important first step is to [install the server](../installing_the_server.md) so if you have not done that yet, go and
+An important first step is to [install the server](../installing_the_server.md) so if you have not
+done that yet, go and
 try that now! 😄
 
 ## Setting up your Machine
@@ -96,7 +112,8 @@ Each operating system has different steps required to configure and build Kanidm
 
 ### MacOS
 
-A prerequisite is [Apple Xcode](https://apps.apple.com/au/app/xcode/id497799835?mt=12) for access to git and compiler
+A prerequisite is [Apple Xcode](https://apps.apple.com/au/app/xcode/id497799835?mt=12) for access to
+git and compiler
 tools. You should install this first.
 
 You will need [rustup](https://rustup.rs/) to install a Rust toolchain.
@@ -158,11 +175,13 @@ Tested with Ubuntu 20.04 and 22.04.
 
 > [!CAUTION]
 >
-> Our support for Windows is still in development, so you may encounter some compilation or build issues.
+> Our support for Windows is still in development, so you may encounter some compilation or build
+issues.
 
 You need [rustup](https://rustup.rs/) to install a Rust toolchain.
 
-An easy way to grab the dependencies is to install [vcpkg](https://vcpkg.io/en/getting-started.html).
+An easy way to grab the dependencies is to
+install [vcpkg](https://vcpkg.io/en/getting-started.html).
 
 This is how it works in the automated build:
 
@@ -172,14 +191,16 @@ This is how it works in the automated build:
    vcpkg integrate install
    ```
 
-2. Install the openssl dependency, which compiles it from source. This downloads all sorts of dependencies, including
+2. Install the openssl dependency, which compiles it from source. This downloads all sorts of
+   dependencies, including
    perl for the build.
 
    ```bash
    vcpkg install openssl:x64-windows-static-md
    ```
 
-There's a powershell script in the root directory of the repository which, in concert with `openssl` will generate a
+There's a powershell script in the root directory of the repository which, in concert with `openssl`
+will generate a
 config file and certs for testing.
 
 ## Getting the Source Code
@@ -203,7 +224,8 @@ If you are forking, then fork in GitHub and then add your remote.
 git remote add myfork git@github.com:<YOUR USERNAME>/kanidm.git
 ```
 
-Select an issue (always feel free to reach out to us for advice!), and create a branch to start working:
+Select an issue (always feel free to reach out to us for advice!), and create a branch to start
+working:
 
 ```bash
 git branch <feature-branch-name>
@@ -212,19 +234,22 @@ cargo test
 ```
 
 > [!TIP]
-> When developing there might be temporary changes to files like `Cargo.toml` that shouldnt be tracked. To keep the
+> When developing there might be temporary changes to files like `Cargo.toml` that shouldnt be
+tracked. To keep the
 > commit log clean, one can make use of `git update-index --skip-worktree path/to/file`.
 
 > [!IMPORTANT]
 >
-> Kanidm is unable to accept code that is generated by an AI for legal reasons. copilot and other tools that generate
+> Kanidm is unable to accept code that is generated by an AI for legal reasons. copilot and other
+tools that generate
 > code in this way can not be used in Kanidm.
 
 When you are ready for review (even if the feature isn't complete and you just want some advice):
 
 1. Run the test suite: `cargo test`
 2. Ensure rust formatting standards are followed: `cargo fmt --check`
-3. Try following the suggestions from clippy, after running `cargo clippy`. This is not a blocker on us accepting your
+3. Try following the suggestions from clippy, after running `cargo clippy`. This is not a blocker on
+   us accepting your
    code!
 4. Then commit your changes:
 
@@ -233,7 +258,8 @@ git commit -m 'Commit message' change_file.rs ...
 git push <myfork> <feature-branch-name>
 ```
 
-If you receive advice or make further changes, just keep committing to the branch, and pushing to your branch. When we
+If you receive advice or make further changes, just keep committing to the branch, and pushing to
+your branch. When we
 are happy with the code, we'll merge in GitHub, meaning you can now clean up your branch.
 
 ```bash
@@ -253,7 +279,8 @@ git checkout <feature-branch-name>
 git rebase master
 ```
 
-Then be sure to fix any merge issues or other comments as they arise. If you have issues, you can always stop and reset
+Then be sure to fix any merge issues or other comments as they arise. If you have issues, you can
+always stop and reset
 with:
 
 ```bash
@@ -287,7 +314,8 @@ See the "Design Documents" section of this book.
 
 ## Rust Documentation
 
-A list of links to the library documentation is at [kanidm.com/documentation](https://kanidm.com/documentation/).
+A list of links to the library documentation is
+at [kanidm.com/documentation](https://kanidm.com/documentation/).
 
 ## Advanced
 
@@ -295,18 +323,23 @@ A list of links to the library documentation is at [kanidm.com/documentation](ht
 
 The MSRV is specified in the package `Cargo.toml` files.
 
-We tend to be quite proactive in updating this to recent rust versions so we are open to increasing this value if
+We tend to be quite proactive in updating this to recent rust versions so we are open to increasing
+this value if
 required!
 
 ### Build Profiles
 
-Build profiles allow us to change the operation of Kanidm during it's compilation for development or release on various
-platforms. By default the "developer" profile is used that assumes the correct relative paths within the monorepo.
+Build profiles allow us to change the operation of Kanidm during it's compilation for development or
+release on various
+platforms. By default the "developer" profile is used that assumes the correct relative paths within
+the monorepo.
 
-Setting different developer profiles while building is done by setting the environment variable `KANIDM_BUILD_PROFILE`
+Setting different developer profiles while building is done by setting the environment variable
+`KANIDM_BUILD_PROFILE`
 to one of the bare filename of the TOML files in `/profiles`.
 
-For example, this will set the CPU flags to "none" and the location for the Web UI files to `/usr/share/kanidm/ui/pkg`:
+For example, this will set the CPU flags to "none" and the location for the Web UI files to
+`/usr/share/kanidm/ui/pkg`:
 
 ```bash
 KANIDM_BUILD_PROFILE=release_linux cargo build --release --bin kanidmd
@@ -314,15 +347,19 @@ KANIDM_BUILD_PROFILE=release_linux cargo build --release --bin kanidmd
 
 ### Development Server for Interactive Testing
 
-Especially if you wish to develop the WebUI then the ability to run the server from the source tree is critical.
+Especially if you wish to develop the WebUI then the ability to run the server from the source tree
+is critical.
 
-Once you have the source code, you need encryption certificates to use with the server, because without certificates,
+Once you have the source code, you need encryption certificates to use with the server, because
+without certificates,
 authentication will fail.
 
-We recommend using [Let's Encrypt](https://letsencrypt.org), but if this is not possible kanidmd will create self-signed
+We recommend using [Let's Encrypt](https://letsencrypt.org), but if this is not possible kanidmd
+will create self-signed
 certificates in `/tmp/kanidm`.
 
-You can now build and run the server with the commands below. It will use a database in `/tmp/kanidm/kanidm.db`.
+You can now build and run the server with the commands below. It will use a database in
+`/tmp/kanidm/kanidm.db`.
 
 Start the server
 
@@ -349,18 +386,22 @@ cargo run --bin kanidm -- login -H https://localhost:8443 -D admin -C /tmp/kanid
 cargo run --bin kanidm -- self whoami -H https://localhost:8443 -D admin -C /tmp/kanidm/ca.pem
 ```
 
-You may find it easier to modify `~/.config/kanidm` per the [book client tools section](../client_tools.md) for extended
+You may find it easier to modify `~/.config/kanidm` per
+the [book client tools section](../client_tools.md) for extended
 administration locally.
 
 ### Raw actions
 
 > [!NOTE]
 >
-> It's not recommended to use these tools outside of extremely complex or advanced development requirements. These are a
+> It's not recommended to use these tools outside of extremely complex or advanced development
+requirements. These are a
 > last resort!
 
-The server has a low-level stateful API you can use for more complex or advanced tasks on large numbers of entries at
-once. Some examples are below, but generally we advise you to use the APIs or CLI tools. These are very handy to
+The server has a low-level stateful API you can use for more complex or advanced tasks on large
+numbers of entries at
+once. Some examples are below, but generally we advise you to use the APIs or CLI tools. These are
+very handy to
 "unbreak" something if you make a mistake however!
 
 ```bash
@@ -392,7 +433,7 @@ Check `make help` for a list of valid targets.
 The following environment variables control the build:
 
 | ENV variable           | Definition                                                | Default                   |
-| ---------------------- | --------------------------------------------------------- | ------------------------- |
+|------------------------|-----------------------------------------------------------|---------------------------|
 | `IMAGE_BASE`           | Base location of the container image.                     | `kanidm`                  |
 | `IMAGE_VERSION`        | Determines the container's tag.                           | None                      |
 | `CONTAINER_TOOL_ARGS`  | Specify extra options for the container build tool.       | None                      |
@@ -417,9 +458,11 @@ CONTAINER_BUILD_ARGS='--build-arg "SCCACHE_REDIS=redis://redis.dev.blackhats.net
 
 #### Automatically Built Containers
 
-To speed up testing across platforms, we're leveraging GitHub actions to build containers for test use.
+To speed up testing across platforms, we're leveraging GitHub actions to build containers for test
+use.
 
-Whenever code is merged with the `master` branch of Kanidm, containers are automatically built for `kanidmd` and
+Whenever code is merged with the `master` branch of Kanidm, containers are automatically built for
+`kanidmd` and
 `radius`. Sometimes they fail to build, but we'll try to keep them available.
 
 To find information on the packages,
@@ -439,5 +482,6 @@ This assumes you have a `kanidm` client configuration file in the current workin
 
 ### Testing the OpenAPI generator things
 
-There's a script in `scripts/openapi_tests` which runs a few docker containers - you need to be running a local instance
+There's a script in `scripts/openapi_tests` which runs a few docker containers - you need to be
+running a local instance
 on port 8443 to be able to pull the JSON file for testing.
