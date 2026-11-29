@@ -45,6 +45,53 @@ use std::collections::BTreeSet;
 use super::QueryServerWriteV1;
 
 impl QueryServerWriteV1 {
+    #[instrument(
+        level = "info",
+        skip_all,
+        fields(uuid = ?eventid)
+    )]
+    pub async fn handle_self_application_password_rename(
+        &self,
+        client_auth_info: ClientAuthInfo,
+        eventid: Uuid,
+        apppwd_id: Uuid,
+        label: String,
+    ) -> Result<(), OperationError> {
+        let ct = duration_from_epoch_now();
+        let mut idms_prox_write = self.idms.proxy_write(ct).await?;
+        let ident = idms_prox_write
+            .validate_client_auth_info_to_ident(client_auth_info, ct)
+            .inspect_err(|err| error!(?err, "Invalid identity"))?;
+        let target = ident.get_uuid();
+
+        idms_prox_write
+            .application_password_rename(&ident, target, apppwd_id, label.as_str())
+            .and_then(|()| idms_prox_write.commit())
+    }
+
+    #[instrument(
+        level = "info",
+        skip_all,
+        fields(uuid = ?eventid)
+    )]
+    pub async fn handle_self_application_password_regenerate(
+        &self,
+        client_auth_info: ClientAuthInfo,
+        eventid: Uuid,
+        apppwd_id: Uuid,
+    ) -> Result<String, OperationError> {
+        let ct = duration_from_epoch_now();
+        let mut idms_prox_write = self.idms.proxy_write(ct).await?;
+        let ident = idms_prox_write
+            .validate_client_auth_info_to_ident(client_auth_info, ct)
+            .inspect_err(|err| error!(?err, "Invalid identity"))?;
+        let target = ident.get_uuid();
+
+        let secret = idms_prox_write.application_password_regenerate(&ident, target, apppwd_id)?;
+        idms_prox_write.commit()?;
+        Ok(secret)
+    }
+
     #[instrument(level = "debug", skip_all)]
     async fn modify_from_parts(
         &self,

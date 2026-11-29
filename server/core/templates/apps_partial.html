@@ -4,7 +4,7 @@
 		<h2>No applications yet</h2>
 		<p>Applications linked to your account by an administrator will appear here.</p>
 	</div>
-	(% else if apps.is_empty() %)
+	(% else if apps.is_empty() && ldap_apps.is_empty() %)
 	<div class="empty-state">
 		<h2>No applications match your search</h2>
 	</div>
@@ -26,6 +26,18 @@
 			<span class="app-tile-name">(( display_name ))</span>
 		</a>
 		(% endmatch %)
+		(% endfor %)
+		(% for app in ldap_apps %)
+		<a class="app-tile" href="/ui/app_passwords#app-(( app.name ))">
+			<span class="badge">LDAP</span>
+			<span class="app-tile-icon">
+				<img class="placeholder" src="/pkg/img/icons/building-lock.svg?v=((crate::https::cache_buster::get_cache_buster_key()))" alt="" />
+			</span>
+			<span class="app-tile-name">(( app.display_name ))</span>
+			<span class="app-tile-meta">
+				(% if app.passwords.is_empty() %)No password yet(% else if app.passwords.len() == 1 %)1 password(% else %)(( app.passwords.len() )) passwords(% endif %)
+			</span>
+		</a>
 		(% endfor %)
 	</div>
 	(% endif %)

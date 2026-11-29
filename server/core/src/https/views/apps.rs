@@ -11,6 +11,7 @@ use axum_htmx::{HxPushUrl, HxTarget};
 use serde::Deserialize;
 
 use kanidm_proto::internal::{AppLink, UserAuthToken};
+use kanidmd_lib::idm::application::LdapApplicationSummary;
 
 use super::{constants::Urls, navbar::NavbarCtx};
 use crate::https::{
@@ -31,20 +32,27 @@ struct AppsView {
 #[template(path = "apps_partial.html")]
 struct AppsPartialView {
     apps: Vec<AppLink>,
+    ldap_apps: Vec<LdapApplicationSummary>,
     has_linked_apps: bool,
 }
 
 impl AppsPartialView {
-    fn filtered(mut apps: Vec<AppLink>, query: &str) -> Self {
-        let has_linked_apps = !apps.is_empty();
+    fn filtered(
+        mut apps: Vec<AppLink>,
+        mut ldap_apps: Vec<LdapApplicationSummary>,
+        query: &str,
+    ) -> Self {
+        let has_linked_apps = !apps.is_empty() || !ldap_apps.is_empty();
         let query = query.trim().to_lowercase();
         if !query.is_empty() {
             apps.retain(|AppLink::Oauth2 { display_name, .. }| {
                 display_name.to_lowercase().contains(&query)
             });
+            ldap_apps.retain(|app| app.display_name.to_lowercase().contains(&query));
         }
         Self {
             apps,
+            ldap_apps,
             has_linked_apps,
         }
     }
@@ -72,16 +80,20 @@ pub(crate) async fn view_apps_get(
         .handle_list_applinks(client_auth_info.clone(), kopid.eventid)
         .await
         .map_err(|old| HtmxError::new(&kopid, old, domain_info.clone()))?;
+    let ldap_apps = state
+        .qe_r_ref
+        .handle_list_ldap_applications(client_auth_info.clone(), kopid.eventid)
+        .await
+        .map_err(|old| HtmxError::new(&kopid, old, domain_info.clone()))?;
     let uat: &UserAuthToken = client_auth_info
         .pre_validated_uat()
         .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))?;
 
-    let apps_partial = AppsPartialView::filtered(app_links, &query.q);
+    let apps_partial = AppsPartialView::filtered(app_links, ldap_apps, &query.q);
     if target.as_deref() == Some("app-results") {
         return Ok(apps_partial.into_response());
     }
 
-    println!("{:?}", uat.ui_hints);
     Ok({
         let mut navbar_ctx = NavbarCtx::new(domain_info, &uat.ui_hints);
         navbar_ctx.app_search_query = apps_partial.has_linked_apps.then_some(query.q);
