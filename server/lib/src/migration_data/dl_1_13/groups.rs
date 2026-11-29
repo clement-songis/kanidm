@@ -298,6 +298,18 @@ pub static BUILTIN_GROUP_IDM_UNIX_AUTHENTICATION_READ_V1: LazyLock<BuiltinGroup>
         ..Default::default()
     });
 
+/// Members can read the NT hashes of Samba application passwords over LDAP.
+pub static BUILTIN_GROUP_IDM_SAMBA_HASH_READERS: LazyLock<BuiltinGroup> = LazyLock::new(|| {
+    BuiltinGroup {
+        name: "idm_samba_hash_readers",
+        description: "Builtin IDM group allowing service accounts (Samba servers) to read the NT hashes of Samba application passwords.",
+        uuid: UUID_IDM_SAMBA_HASH_READERS,
+        entry_managed_by: Some(UUID_IDM_ADMINS),
+        members: vec![],
+        ..Default::default()
+    }
+});
+
 /// Builtin IDM Group for managing client authentication certificates.
 pub static BUILTIN_GROUP_CLIENT_CERTIFICATE_ADMINS_DL7: LazyLock<BuiltinGroup> =
     LazyLock::new(|| BuiltinGroup {

@@ -1,6 +1,9 @@
 use crate::{handle_client_error, ApplicationOpt, KanidmClientParser, OpType};
 
-use kanidm_proto::scim_v1::client::{ScimEntryApplicationPost, ScimReference};
+use kanidm_proto::{
+    constants::{ATTR_SAMBA_DOMAIN_NAME, ATTR_SAMBA_DOMAIN_SID},
+    scim_v1::client::{ScimEntryApplicationPost, ScimReference},
+};
 
 impl ApplicationOpt {
     pub async fn exec(&self, opt: KanidmClientParser) {
@@ -51,6 +54,77 @@ impl ApplicationOpt {
                     Err(e) => handle_client_error(e, opt.output_mode),
                 }
             }
+            Self::SetSamba { name, sid, domain } => {
+                if !is_domain_sid(sid) {
+                    opt.output_mode.print_message(
+                        "Invalid SID: expected S-1-5-21- followed by three numbers, as shown by `net getlocalsid`",
+                    );
+                    return;
+                }
+                let domain = domain.clone().unwrap_or_else(|| name.to_uppercase());
+                let client = opt.to_client(OpType::Write).await;
+
+                let result = match client
+                    .idm_service_account_set_attr(name, ATTR_SAMBA_DOMAIN_SID, &[sid.as_str()])
+                    .await
+                {
+                    Ok(()) => {
+                        client
+                            .idm_service_account_set_attr(
+                                name,
+                                ATTR_SAMBA_DOMAIN_NAME,
+                                &[domain.as_str()],
+                            )
+                            .await
+                    }
+                    Err(e) => Err(e),
+                };
+                match result {
+                    Ok(()) => opt.output_mode.print_message("Success"),
+                    Err(e) => handle_client_error(e, opt.output_mode),
+                }
+            }
+            Self::ClearSamba { name } => {
+                let client = opt.to_client(OpType::Write).await;
+
+                let result = match client
+                    .idm_service_account_purge_attr(name, ATTR_SAMBA_DOMAIN_SID)
+                    .await
+                {
+                    Ok(()) => {
+                        client
+                            .idm_service_account_purge_attr(name, ATTR_SAMBA_DOMAIN_NAME)
+                            .await
+                    }
+                    Err(e) => Err(e),
+                };
+                match result {
+                    Ok(()) => opt.output_mode.print_message("Success"),
+                    Err(e) => handle_client_error(e, opt.output_mode),
+                }
+            }
         }
+    }
+}
+
+/// Samba domain SIDs are S-1-5-21 followed by three 32-bit sub-authorities.
+fn is_domain_sid(sid: &str) -> bool {
+    sid.strip_prefix("S-1-5-21-").is_some_and(|rest| {
+        let parts: Vec<&str> = rest.split('-').collect();
+        parts.len() == 3 && parts.iter().all(|part| part.parse::<u32>().is_ok())
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_domain_sid;
+
+    #[test]
+    fn test_is_domain_sid() {
+        assert!(is_domain_sid("S-1-5-21-1111111111-2222222222-3333333333"));
+        assert!(!is_domain_sid("S-1-5-21-1-2"));
+        assert!(!is_domain_sid("S-1-5-21-1-2-3-500"));
+        assert!(!is_domain_sid("S-1-5-32-1-2-3"));
+        assert!(!is_domain_sid("S-1-5-21-a-2-3"));
     }
 }

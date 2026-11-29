@@ -1,6 +1,9 @@
 use crate::{
-    be::dbvalue::{DbValueApplicationPassword, DbValueSetV2},
-    credential::{apppwd::ApplicationPassword, Password},
+    be::dbvalue::{DbValueApplicationPassword, DbValueNtHashV1, DbValueSetV2},
+    credential::{
+        apppwd::{ApplicationPassword, NtHash},
+        Password,
+    },
     prelude::*,
     schema::SchemaAttribute,
     valueset::ScimResolveStatus,
@@ -38,6 +41,7 @@ impl ValueSetApplicationPassword {
                     application_refer,
                     label,
                     password,
+                    nt_hash,
                 } => {
                     let password = Password::try_from(password)
                         .map_err(|()| OperationError::InvalidValueState)?;
@@ -46,6 +50,8 @@ impl ValueSetApplicationPassword {
                         application: application_refer,
                         label,
                         password,
+                        nt_hash: nt_hash
+                            .map(|DbValueNtHashV1 { hash, set_at }| NtHash { hash, set_at }),
                     }
                 }
             };
@@ -67,6 +73,10 @@ impl ValueSetApplicationPassword {
                     application_refer: ap.application,
                     label: ap.label.clone(),
                     password: ap.password.to_dbpasswordv1(),
+                    nt_hash: ap.nt_hash.as_ref().map(|nt| DbValueNtHashV1 {
+                        hash: nt.hash.clone(),
+                        set_at: nt.set_at,
+                    }),
                 })
             })
             .collect()
@@ -85,6 +95,7 @@ impl ValueSetT for ValueSetApplicationPassword {
                 {
                     // Overwrite on duplicated labels for the same application.
                     application_entry.password = ap.password;
+                    application_entry.nt_hash = ap.nt_hash;
                 } else {
                     // Or just add it.
                     application_entries.push(ap);
@@ -269,6 +280,7 @@ mod tests {
             uuid: ap1_uuid,
             application: app1_uuid,
             label: "apppwd1".to_string(),
+            nt_hash: None,
             password: Password::new_pbkdf2(&CryptoPolicy::minimum(), "apppwd1")
                 .expect("Failed to create password"),
         };
@@ -277,6 +289,7 @@ mod tests {
             uuid: ap2_uuid,
             application: app1_uuid,
             label: "apppwd2".to_string(),
+            nt_hash: None,
             password: Password::new_pbkdf2(&CryptoPolicy::minimum(), "apppwd2")
                 .expect("Failed to create password"),
         };
@@ -285,6 +298,7 @@ mod tests {
             uuid: ap3_uuid,
             application: app2_uuid,
             label: "apppwd3".to_string(),
+            nt_hash: None,
             password: Password::new_pbkdf2(&CryptoPolicy::minimum(), "apppwd3")
                 .expect("Failed to create password"),
         };
@@ -336,6 +350,7 @@ mod tests {
             uuid: ap1_uuid,
             application: app1_uuid,
             label: "apppwd1".to_string(),
+            nt_hash: None,
             password: Password::new_pbkdf2(&CryptoPolicy::minimum(), "apppwd1")
                 .expect("Failed to create password"),
         };
@@ -344,6 +359,7 @@ mod tests {
             uuid: ap2_uuid,
             application: app1_uuid,
             label: "apppwd2".to_string(),
+            nt_hash: None,
             password: Password::new_pbkdf2(&CryptoPolicy::minimum(), "apppwd2")
                 .expect("Failed to create password"),
         };
@@ -352,6 +368,7 @@ mod tests {
             uuid: ap3_uuid,
             application: app2_uuid,
             label: "apppwd3".to_string(),
+            nt_hash: None,
             password: Password::new_pbkdf2(&CryptoPolicy::minimum(), "apppwd3")
                 .expect("Failed to create password"),
         };

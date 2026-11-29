@@ -38,7 +38,10 @@ use kanidmd_lib::{
     },
     prelude::*,
 };
-use ldap3_proto::simple::*;
+use ldap3_proto::{
+    proto::{LdapOp, LdapResult},
+    simple::*,
+};
 use regex::Regex;
 use std::{
     convert::TryFrom,
@@ -1572,6 +1575,29 @@ impl QueryServerReadV1 {
         uat: Option<LdapBoundToken>,
         ip_addr: IpAddr,
     ) -> Option<LdapResponseState> {
+        // The directory is read-only: refuse writes with a proper response rather than
+        // dropping the connection, which kills clients such as Samba's ldapsam that
+        // attempt opportunistic updates and keep using the same connection.
+        let refused_write = |response: fn(LdapResult) -> LdapOp| {
+            Some(LdapResponseState::Respond(LdapMsg {
+                msgid: protomsg.msgid,
+                op: response(LdapResult {
+                    code: LdapResultCode::UnwillingToPerform,
+                    matcheddn: String::new(),
+                    message: "This directory is read-only".to_string(),
+                    referral: Vec::new(),
+                }),
+                ctrl: Vec::new(),
+            }))
+        };
+        match protomsg.op {
+            LdapOp::ModifyRequest(_) => return refused_write(LdapOp::ModifyResponse),
+            LdapOp::AddRequest(_) => return refused_write(LdapOp::AddResponse),
+            LdapOp::DelRequest(_) => return refused_write(LdapOp::DelResponse),
+            LdapOp::ModifyDNRequest(_) => return refused_write(LdapOp::ModifyDNResponse),
+            _ => {}
+        }
+
         let res = match ServerOps::try_from(protomsg) {
             Ok(server_op) => self
                 .ldap

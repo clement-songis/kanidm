@@ -275,6 +275,7 @@ impl QueryServerWriteV1 {
         let ScimApplicationPasswordCreate {
             application_uuid,
             label,
+            store_nt_hash,
         } = request;
 
         let target = idms_prox_write
@@ -282,8 +283,13 @@ impl QueryServerWriteV1 {
             .name_to_uuid(uuid_or_name.as_str())
             .inspect_err(|err| error!(?err, "Error resolving id to target"))?;
 
-        let generate_application_password_event =
-            GenerateApplicationPasswordEvent::from_parts(ident, target, application_uuid, label)?;
+        let generate_application_password_event = GenerateApplicationPasswordEvent::from_parts(
+            ident,
+            target,
+            application_uuid,
+            label,
+            store_nt_hash,
+        )?;
 
         idms_prox_write
             .generate_application_password(&generate_application_password_event)

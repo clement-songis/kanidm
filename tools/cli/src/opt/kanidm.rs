@@ -509,6 +509,10 @@ pub enum PersonApplicationOpt {
         name: String,
         application_uuid: Uuid,
         label: String,
+        /// Also store the NT hash so Samba can authenticate with this password.
+        /// The hash is a password equivalent: anyone reading it can sign in as you.
+        #[clap(long)]
+        store_nt_hash: bool,
     },
     Delete {
         name: String,
@@ -976,6 +980,28 @@ pub enum ApplicationOpt {
     #[clap(name = "delete")]
     /// Delete an existing application.
     Delete {
+        #[clap(name = "name")]
+        name: String,
+    },
+
+    #[clap(name = "set-samba")]
+    /// Serve a Samba domain with this application: its users may then store NT hashes
+    /// on their application passwords, readable by members of idm_samba_hash_readers.
+    SetSamba {
+        #[clap(name = "name")]
+        name: String,
+        /// The domain SID, such as S-1-5-21-1111111111-2222222222-3333333333
+        #[clap(long)]
+        sid: String,
+        /// The Samba domain name: the server's NetBIOS name for a standalone server.
+        /// Defaults to the uppercased application name.
+        #[clap(long)]
+        domain: Option<String>,
+    },
+
+    #[clap(name = "clear-samba")]
+    /// Stop serving a Samba domain with this application. Stored NT hashes are no longer exposed.
+    ClearSamba {
         #[clap(name = "name")]
         name: String,
     },

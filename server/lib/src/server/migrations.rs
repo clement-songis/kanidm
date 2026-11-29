@@ -205,6 +205,10 @@ impl QueryServer {
 
         // If we are new enough to support patches, and we are lower than the target patch level
         // then a reload will be applied after we raise the patch level.
+        if domain_patch_level < PATCH_LEVEL_4 {
+            write_txn.migrate_domain_patch_level_4()?;
+        }
+
         if domain_patch_level < DOMAIN_TGT_PATCH_LEVEL {
             write_txn
                 .internal_modify_uuid(
@@ -403,6 +407,26 @@ impl QueryServerWriteTransaction<'_> {
             );
             Err(OperationError::InvalidDbState)
         }
+    }
+
+    /// Brings databases already at 1.13 up to date with Samba support: the hash
+    /// readers group and the application admins' access to the Samba attributes.
+    #[instrument(level = "info", skip_all)]
+    pub(crate) fn migrate_domain_patch_level_4(&mut self) -> Result<(), OperationError> {
+        debug_assert!(*self.phase >= ServerPhase::SchemaReady);
+
+        let group: EntryInitNew = migration_data::dl_1_13::BUILTIN_GROUP_IDM_SAMBA_HASH_READERS
+            .clone()
+            .try_into()?;
+        let acp: EntryInitNew = migration_data::dl_1_13::IDM_ACP_APPLICATION_MANAGE_DL8
+            .clone()
+            .into();
+        [group, acp]
+            .into_iter()
+            .try_for_each(|entry| self.internal_migrate_or_create(entry))
+            .inspect_err(|err| error!(?err, "migrate_domain_patch_level_4 -> Error"))?;
+
+        self.reload()
     }
 
     // Commented as an example of patch application
