@@ -325,6 +325,7 @@ impl QueryServerWriteTransaction<'_> {
         &mut self,
         ctx: ReplIncrementalContext,
     ) -> Result<ConsumerState, OperationError> {
+        self.hook_events_suppressed = true;
         match ctx {
             ReplIncrementalContext::DomainMismatch => {
                 error!("Unable to proceed with consumer incremental - the supplier has indicated that our domain_uuid's are not equivalent. This can occur when adding a new consumer to an existing topology.");
@@ -503,6 +504,7 @@ impl QueryServerWriteTransaction<'_> {
         &mut self,
         ctx: ReplRefreshContext,
     ) -> Result<(), OperationError> {
+        self.hook_events_suppressed = true;
         match ctx {
             ReplRefreshContext::V1 {
                 domain_version,

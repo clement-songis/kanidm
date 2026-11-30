@@ -386,6 +386,28 @@ impl QueryServerWriteV1 {
         skip_all,
         fields(uuid = ?eventid)
     )]
+    pub async fn scim_hook_event_id_done(
+        &self,
+        client_auth_info: ClientAuthInfo,
+        eventid: Uuid,
+        event_id: Uuid,
+    ) -> Result<(), OperationError> {
+        let ct = duration_from_epoch_now();
+        let mut idms_prox_write = self.idms.proxy_write(ct).await?;
+        let ident = idms_prox_write
+            .validate_client_auth_info_to_ident(client_auth_info, ct)
+            .inspect_err(|err| error!(?err, "Invalid identity"))?;
+
+        idms_prox_write
+            .scim_hook_event_mark_done(&ident, event_id)
+            .and_then(|r| idms_prox_write.commit().map(|_| r))
+    }
+
+    #[instrument(
+        level = "info",
+        skip_all,
+        fields(uuid = ?eventid)
+    )]
     pub async fn scim_message_id_resend(
         &self,
         client_auth_info: ClientAuthInfo,
@@ -557,5 +579,26 @@ impl QueryServerReadV1 {
         idms_prox_read
             .qs_read
             .scim_search_message_ready_ext(ident, ct)
+    }
+
+    #[instrument(
+        level = "info",
+        skip_all,
+        fields(uuid = ?eventid)
+    )]
+    pub async fn scim_hook_event_ready_search(
+        &self,
+        client_auth_info: ClientAuthInfo,
+        eventid: Uuid,
+    ) -> Result<ScimListResponse, OperationError> {
+        let ct = duration_from_epoch_now();
+        let mut idms_prox_read = self.idms.proxy_read().await?;
+        let ident = idms_prox_read
+            .validate_client_auth_info_to_ident(client_auth_info, ct)
+            .inspect_err(|err| error!(?err, "Invalid identity"))?;
+
+        idms_prox_read
+            .qs_read
+            .scim_search_hook_event_ready_ext(ident)
     }
 }

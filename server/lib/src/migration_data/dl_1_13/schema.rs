@@ -1583,6 +1583,19 @@ pub static SCHEMA_CLASS_OUTBOUND_MESSAGE: LazyLock<SchemaClass> = LazyLock::new(
 }
 });
 
+pub static SCHEMA_CLASS_HOOK_EVENT: LazyLock<SchemaClass> = LazyLock::new(|| SchemaClass {
+    uuid: UUID_SCHEMA_CLASS_HOOK_EVENT,
+    name: EntryClass::HookEvent.into(),
+    description: "A change to a person or group, queued for an external hook runner.".to_string(),
+    systemmust: vec![
+        Attribute::MessageTemplate,
+        Attribute::SendAfter,
+        Attribute::DeleteAfter,
+    ],
+    systemmay: vec![Attribute::SentAt],
+    ..Default::default()
+});
+
 pub static SCHEMA_CLASS_FEATURE: LazyLock<SchemaClass> = LazyLock::new(|| SchemaClass {
     uuid: UUID_SCHEMA_CLASS_FEATURE,
     name: EntryClass::Feature.into(),

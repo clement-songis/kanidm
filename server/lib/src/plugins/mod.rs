@@ -22,6 +22,7 @@ pub(crate) mod dyngroup;
 mod eckeygen;
 pub(crate) mod gidnumber;
 pub(crate) mod hmac_name_unique;
+pub(crate) mod hook_events;
 mod keyobject;
 mod memberof;
 mod namehistory;
@@ -290,7 +291,8 @@ impl Plugins {
         ce: &CreateEvent,
     ) -> Result<(), OperationError> {
         refint::ReferentialIntegrity::post_create(qs, cand, ce)?;
-        memberof::MemberOf::post_create(qs, cand, ce)
+        memberof::MemberOf::post_create(qs, cand, ce)?;
+        hook_events::HookEvents::post_create(qs, cand, ce)
     }
 
     #[instrument(level = "debug", name = "plugins::run_teardown_memorials", skip_all)]
@@ -337,7 +339,8 @@ impl Plugins {
     ) -> Result<(), OperationError> {
         refint::ReferentialIntegrity::post_modify(qs, pre_cand, cand, me)?;
         spn::Spn::post_modify(qs, pre_cand, cand, me)?;
-        memberof::MemberOf::post_modify(qs, pre_cand, cand, me)
+        memberof::MemberOf::post_modify(qs, pre_cand, cand, me)?;
+        hook_events::HookEvents::post_modify(qs, pre_cand, cand, me)
     }
 
     #[instrument(level = "debug", name = "plugins::run_pre_batch_modify", skip_all)]
@@ -375,7 +378,8 @@ impl Plugins {
     ) -> Result<(), OperationError> {
         refint::ReferentialIntegrity::post_batch_modify(qs, pre_cand, cand, me)?;
         spn::Spn::post_batch_modify(qs, pre_cand, cand, me)?;
-        memberof::MemberOf::post_batch_modify(qs, pre_cand, cand, me)
+        memberof::MemberOf::post_batch_modify(qs, pre_cand, cand, me)?;
+        hook_events::HookEvents::post_batch_modify(qs, pre_cand, cand, me)
     }
 
     #[instrument(level = "debug", name = "plugins::run_build_memorials", skip_all)]
@@ -404,7 +408,8 @@ impl Plugins {
         de: &DeleteEvent,
     ) -> Result<(), OperationError> {
         refint::ReferentialIntegrity::post_delete(qs, cand, de)?;
-        memberof::MemberOf::post_delete(qs, cand, de)
+        memberof::MemberOf::post_delete(qs, cand, de)?;
+        hook_events::HookEvents::post_delete(qs, cand, de)
     }
 
     #[instrument(level = "debug", name = "plugins::run_pre_repl_refresh", skip_all)]

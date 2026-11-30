@@ -6,7 +6,8 @@ pub(crate) mod schema;
 mod system_config;
 
 pub(crate) use self::{
-    access::IDM_ACP_APPLICATION_MANAGE_DL8, groups::BUILTIN_GROUP_IDM_SAMBA_HASH_READERS,
+    access::{IDM_ACP_APPLICATION_MANAGE_DL8, IDM_ACP_HOOK_RUNNER, IDM_ACP_HOOK_RUNNER_READ},
+    groups::{BUILTIN_GROUP_IDM_HOOK_RUNNERS, BUILTIN_GROUP_IDM_SAMBA_HASH_READERS},
 };
 
 use self::{
@@ -177,6 +178,7 @@ pub fn phase_2_schema_classes() -> Vec<SchemaClass> {
         // DL12
         SCHEMA_CLASS_KEY_OBJECT_HKDF_S256.clone(),
         SCHEMA_CLASS_OUTBOUND_MESSAGE.clone(),
+        SCHEMA_CLASS_HOOK_EVENT.clone(),
         SCHEMA_CLASS_OAUTH2_ACCOUNT.clone(),
         SCHEMA_CLASS_OAUTH2_CLIENT.clone(),
         SCHEMA_CLASS_FEATURE.clone(),
@@ -230,6 +232,7 @@ pub fn phase_6_builtin_non_admin_entries() -> Result<Vec<EntryInitNew>, Operatio
             .clone()
             .try_into()?,
         BUILTIN_GROUP_IDM_SAMBA_HASH_READERS.clone().try_into()?,
+        BUILTIN_GROUP_IDM_HOOK_RUNNERS.clone().try_into()?,
         BUILTIN_GROUP_RECYCLE_BIN_ADMINS.clone().try_into()?,
         BUILTIN_GROUP_SERVICE_DESK.clone().try_into()?,
         BUILTIN_GROUP_OAUTH2_ADMINS.clone().try_into()?,
@@ -327,6 +330,8 @@ pub fn phase_7_builtin_access_control_profiles() -> Vec<EntryInitNew> {
         // DL12
         IDM_ACP_MESSAGE_MANAGE.clone().into(),
         IDM_ACP_MESSAGE_SENDER.clone().into(),
+        IDM_ACP_HOOK_RUNNER.clone().into(),
+        IDM_ACP_HOOK_RUNNER_READ.clone().into(),
         IDM_ACP_OAUTH2_CLIENT_ADMIN.clone().into(),
         IDM_ACP_OAUTH2_ACCOUNT_ENROL.clone().into(),
         // DL13

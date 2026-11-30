@@ -244,6 +244,25 @@ impl IdmServerProxyWriteTransaction<'_> {
         self.qs_write.modify(&modify_event)
     }
 
+    pub fn scim_hook_event_mark_done(
+        &mut self,
+        ident: &Identity,
+        event_id: Uuid,
+    ) -> Result<(), OperationError> {
+        let curtime_odt = self.qs_write.get_curtime_odt();
+
+        let filter = filter_all!(f_and(vec![
+            f_eq(Attribute::Uuid, PartialValue::Uuid(event_id)),
+            f_eq(Attribute::Class, EntryClass::HookEvent.into())
+        ]));
+
+        let modlist = ModifyList::new_set(Attribute::SentAt, ValueSetDateTime::new(curtime_odt));
+        let modify_event =
+            ModifyEvent::from_internal_parts(ident.clone(), &modlist, &filter, &self.qs_write)?;
+
+        self.qs_write.modify(&modify_event)
+    }
+
     pub fn scim_message_mark_resend(
         &mut self,
         ident: &Identity,
