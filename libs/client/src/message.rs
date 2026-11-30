@@ -1,6 +1,6 @@
 use crate::{ClientError, KanidmClient};
 use kanidm_proto::scim_v1::{
-    client::{ScimEntryMessage, ScimListMessage},
+    client::{ScimEntryMessage, ScimListHookEvent, ScimListMessage},
     ScimEntryGetQuery,
 };
 use uuid::Uuid;
@@ -36,6 +36,16 @@ impl KanidmClient {
 
     pub async fn idm_message_resend(&self, message_id: Uuid) -> Result<(), ClientError> {
         self.perform_post_request(&format!("/scim/v1/Message/{message_id}/_resend"), ())
+            .await
+    }
+
+    /// Person and group changes not yet marked done by a hook runner.
+    pub async fn idm_hook_event_list_ready(&self) -> Result<ScimListHookEvent, ClientError> {
+        self.perform_get_request("/scim/v1/HookEvent/_ready").await
+    }
+
+    pub async fn idm_hook_event_mark_done(&self, event_id: Uuid) -> Result<(), ClientError> {
+        self.perform_post_request(&format!("/scim/v1/HookEvent/{event_id}/_done"), ())
             .await
     }
 }

@@ -842,6 +842,55 @@ async fn scim_message_id_sent_post(
 }
 
 #[utoipa::path(
+    get,
+    path = "/scim/v1/HookEvent/_ready",
+    responses(
+        (status = 200, content_type=APPLICATION_JSON, body=ScimListResponse),
+        ApiResponseWithout200,
+    ),
+    security(("token_jwt" = [])),
+    tag = "scim",
+    operation_id = "scim_hook_event_ready_get"
+)]
+async fn scim_hook_event_ready_get(
+    State(state): State<ServerState>,
+    Extension(kopid): Extension<KOpId>,
+    VerifiedClientInformation(client_auth_info): VerifiedClientInformation,
+) -> Result<Json<ScimListResponse>, WebError> {
+    state
+        .qe_r_ref
+        .scim_hook_event_ready_search(client_auth_info, kopid.eventid)
+        .await
+        .map(Json::from)
+        .map_err(WebError::from)
+}
+
+#[utoipa::path(
+    post,
+    path = "/scim/v1/HookEvent/{id}/_done",
+    responses(
+        (status = 200, content_type=APPLICATION_JSON),
+        ApiResponseWithout200,
+    ),
+    security(("token_jwt" = [])),
+    tag = "scim",
+    operation_id = "scim_hook_event_id_done_post"
+)]
+async fn scim_hook_event_id_done_post(
+    State(state): State<ServerState>,
+    Path(event_id): Path<Uuid>,
+    Extension(kopid): Extension<KOpId>,
+    VerifiedClientInformation(client_auth_info): VerifiedClientInformation,
+) -> Result<Json<()>, WebError> {
+    state
+        .qe_w_ref
+        .scim_hook_event_id_done(client_auth_info, kopid.eventid, event_id)
+        .await
+        .map(Json::from)
+        .map_err(WebError::from)
+}
+
+#[utoipa::path(
     delete,
     path = "/scim/v1/Message/{id}/_resend",
     responses(
@@ -1097,6 +1146,13 @@ pub fn route_setup() -> Router<ServerState> {
         .route("/scim/v1/Message", get(scim_message_get))
         //  Message    /Message/_ready   GET               List Messages that are ready to be sent
         .route("/scim/v1/Message/_ready", get(scim_message_ready_get))
+        //  HookEvent  /HookEvent/_ready       GET          Person and group changes not yet processed
+        .route("/scim/v1/HookEvent/_ready", get(scim_hook_event_ready_get))
+        //  HookEvent  /HookEvent/{id}/_done   POST         Mark this change as processed
+        .route(
+            "/scim/v1/HookEvent/{id}/_done",
+            post(scim_hook_event_id_done_post),
+        )
         //  Message    /Message/{id}    GET                Fetch message by id
         .route("/scim/v1/Message/{id}", get(scim_message_id_get))
         //  Message    /Message/{id}/_sent     POST         Mark this message as having been processed and sent

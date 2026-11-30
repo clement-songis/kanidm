@@ -310,6 +310,17 @@ pub static BUILTIN_GROUP_IDM_SAMBA_HASH_READERS: LazyLock<BuiltinGroup> = LazyLo
     }
 });
 
+pub static BUILTIN_GROUP_IDM_HOOK_RUNNERS: LazyLock<BuiltinGroup> = LazyLock::new(|| {
+    BuiltinGroup {
+    name: "idm_hook_runners",
+    description: "Builtin IDM group allowing service accounts to read and acknowledge person and group change events.",
+    uuid: UUID_IDM_HOOK_RUNNERS,
+    entry_managed_by: Some(UUID_IDM_ADMINS),
+    members: vec![],
+    ..Default::default()
+}
+});
+
 /// Builtin IDM Group for managing client authentication certificates.
 pub static BUILTIN_GROUP_CLIENT_CERTIFICATE_ADMINS_DL7: LazyLock<BuiltinGroup> =
     LazyLock::new(|| BuiltinGroup {

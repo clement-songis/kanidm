@@ -354,6 +354,7 @@ pub const ENTRYCLASS_OAUTH2_CLIENT: &str = "oauth2_client";
 pub const ENTRYCLASS_OBJECT: &str = "object";
 pub const ENTRYCLASS_ORG_PERSON: &str = "orgperson";
 pub const ENTRYCLASS_OUTBOUND_MESSAGE: &str = "outbound_message";
+pub const ENTRYCLASS_HOOK_EVENT: &str = "hook_event";
 pub const ENTRYCLASS_PERSON: &str = "person";
 pub const ENTRYCLASS_POSIX_ACCOUNT: &str = "posixaccount";
 pub const ENTRYCLASS_POSIX_GROUP: &str = "posixgroup";

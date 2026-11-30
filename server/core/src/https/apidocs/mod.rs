@@ -95,6 +95,8 @@ impl Modify for SecurityAddon {
         super::v1_scim::scim_message_ready_get,
         super::v1_scim::scim_message_id_sent_post,
         super::v1_scim::scim_message_id_resend_post,
+        super::v1_scim::scim_hook_event_ready_get,
+        super::v1_scim::scim_hook_event_id_done_post,
 
         super::v1_scim::scim_feature_get,
         super::v1_scim::scim_feature_id_enable_post,

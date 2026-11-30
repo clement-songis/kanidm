@@ -3797,6 +3797,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "kanidm-hook-runner"
+version = "1.13.0-dev"
+dependencies = [
+ "clap",
+ "kanidm_client",
+ "kanidm_proto",
+ "serde",
+ "serde_json",
+ "tokio",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+]
+
+[[package]]
 name = "kanidm-hsm-crypto"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

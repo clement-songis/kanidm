@@ -209,6 +209,10 @@ impl QueryServer {
             write_txn.migrate_domain_patch_level_4()?;
         }
 
+        if domain_patch_level < PATCH_LEVEL_5 {
+            write_txn.migrate_domain_patch_level_5()?;
+        }
+
         if domain_patch_level < DOMAIN_TGT_PATCH_LEVEL {
             write_txn
                 .internal_modify_uuid(
@@ -443,6 +447,24 @@ impl QueryServerWriteTransaction<'_> {
             .into_iter()
             .try_for_each(|entry| self.internal_migrate_or_create(entry))
             .inspect_err(|err| error!(?err, "migrate_domain_patch_level_4 -> Error"))?;
+
+        self.reload()
+    }
+
+    pub(crate) fn migrate_domain_patch_level_5(&mut self) -> Result<(), OperationError> {
+        debug_assert!(*self.phase >= ServerPhase::SchemaReady);
+
+        let group: EntryInitNew = migration_data::dl_1_13::BUILTIN_GROUP_IDM_HOOK_RUNNERS
+            .clone()
+            .try_into()?;
+        let acp: EntryInitNew = migration_data::dl_1_13::IDM_ACP_HOOK_RUNNER.clone().into();
+        let read_acp: EntryInitNew = migration_data::dl_1_13::IDM_ACP_HOOK_RUNNER_READ
+            .clone()
+            .into();
+        [group, acp, read_acp]
+            .into_iter()
+            .try_for_each(|entry| self.internal_migrate_or_create(entry))
+            .inspect_err(|err| error!(?err, "migrate_domain_patch_level_5 -> Error"))?;
 
         self.reload()
     }

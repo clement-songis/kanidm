@@ -249,6 +249,8 @@ pub struct QueryServerWriteTransaction<'a> {
 
     // Store the list of changed uuids for other invalidation needs?
     pub(super) changed_uuid: HashSet<Uuid>,
+    // Replicated changes were already announced on the node they were made on.
+    pub(crate) hook_events_suppressed: bool,
     _db_ticket: SemaphorePermit<'a>,
     _write_ticket: SemaphorePermit<'a>,
     resolve_filter_cache_clear: bool,
@@ -1907,6 +1909,20 @@ impl QueryServerReadTransaction<'_> {
 
         self.scim_search_filter_ext(ident, &filter_intent, query)
     }
+
+    pub fn scim_search_hook_event_ready_ext(
+        &mut self,
+        ident: Identity,
+    ) -> Result<ScimListResponse, OperationError> {
+        let filter_intent = filter_all!(f_and(vec![
+            f_eq(Attribute::Class, EntryClass::HookEvent.into()),
+            f_andnot(f_pres(Attribute::SentAt))
+        ]));
+
+        let query = ScimEntryGetQuery::default();
+
+        self.scim_search_filter_ext(ident, &filter_intent, query)
+    }
 }
 
 impl<'a> QueryServerTransactionPublic<'a> for QueryServerWriteTransaction<'a> {
@@ -2290,6 +2306,7 @@ impl QueryServer {
             accesscontrols: self.accesscontrols.write(),
             changed_flags: ChangeFlag::empty(),
             changed_uuid: HashSet::new(),
+            hook_events_suppressed: false,
             _db_ticket: db_ticket,
             _write_ticket: write_ticket,
             resolve_filter_cache: self.resolve_filter_cache.read(),
@@ -3079,6 +3096,10 @@ impl<'a> QueryServerWriteTransaction<'a> {
 
     /// Indicate that we are about to re-bootstrap this server. You should ONLY
     /// call this during a replication refresh!!!
+    pub(crate) fn hook_events_enabled(&self) -> bool {
+        *self.phase == ServerPhase::Running && !self.hook_events_suppressed
+    }
+
     pub(crate) fn set_phase_bootstrap(&mut self) {
         *self.phase = ServerPhase::Bootstrap;
     }
@@ -3205,6 +3226,7 @@ impl<'a> QueryServerWriteTransaction<'a> {
             trim_cid: _,
             changed_flags,
             changed_uuid: _,
+            hook_events_suppressed: _,
             resolve_filter_cache: _,
             resolve_filter_cache_clear,
             mut resolve_filter_cache_write,

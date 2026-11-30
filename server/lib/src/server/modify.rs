@@ -418,6 +418,8 @@ impl QueryServerWriteTransaction<'_> {
                 e
             })?;
 
+        crate::plugins::hook_events::queue_modify_events(self, &pre_candidates, &norm_cand)?;
+
         if !self.changed_flags.contains(ChangeFlag::SCHEMA)
             && norm_cand
                 .iter()

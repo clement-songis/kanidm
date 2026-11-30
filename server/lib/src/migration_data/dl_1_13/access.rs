@@ -2060,6 +2060,57 @@ pub static IDM_ACP_MESSAGE_SENDER: LazyLock<BuiltinAcp> = LazyLock::new(|| Built
     ..Default::default()
 });
 
+pub static IDM_ACP_HOOK_RUNNER: LazyLock<BuiltinAcp> = LazyLock::new(|| BuiltinAcp {
+    classes: vec![
+        EntryClass::Object,
+        EntryClass::AccessControlProfile,
+        EntryClass::AccessControlModify,
+        EntryClass::AccessControlSearch,
+    ],
+    name: "idm_acp_hook_runner",
+    uuid: UUID_IDM_ACP_HOOK_RUNNER,
+    description:
+        "Builtin IDM Control for allowing an external hook runner to process change events.",
+    receiver: BuiltinAcpReceiver::Group(vec![UUID_IDM_HOOK_RUNNERS]),
+    target: BuiltinAcpTarget::Filter(ProtoFilter::And(vec![
+        match_class_filter!(EntryClass::HookEvent),
+        FILTER_ANDNOT_TOMBSTONE_OR_RECYCLED.clone(),
+    ])),
+    search_attrs: vec![
+        Attribute::Class,
+        Attribute::Uuid,
+        Attribute::MessageTemplate,
+        Attribute::SendAfter,
+        Attribute::DeleteAfter,
+        Attribute::SentAt,
+    ],
+    modify_present_attrs: vec![Attribute::SentAt],
+    modify_removed_attrs: vec![Attribute::SentAt],
+    ..Default::default()
+});
+
+pub static IDM_ACP_HOOK_RUNNER_READ: LazyLock<BuiltinAcp> = LazyLock::new(|| BuiltinAcp {
+    classes: vec![
+        EntryClass::Object,
+        EntryClass::AccessControlProfile,
+        EntryClass::AccessControlSearch,
+    ],
+    name: "idm_acp_hook_runner_read",
+    uuid: UUID_IDM_ACP_HOOK_RUNNER_READ,
+    description:
+        "Builtin IDM Control for allowing an external hook runner to list persons and groups.",
+    receiver: BuiltinAcpReceiver::Group(vec![UUID_IDM_HOOK_RUNNERS]),
+    target: BuiltinAcpTarget::Filter(ProtoFilter::And(vec![
+        ProtoFilter::Or(vec![
+            match_class_filter!(EntryClass::Person),
+            match_class_filter!(EntryClass::Group),
+        ]),
+        FILTER_ANDNOT_TOMBSTONE_OR_RECYCLED.clone(),
+    ])),
+    search_attrs: vec![Attribute::Class, Attribute::Uuid, Attribute::Name],
+    ..Default::default()
+});
+
 pub static IDM_ACP_OAUTH2_CLIENT_ADMIN: LazyLock<BuiltinAcp> = LazyLock::new(|| BuiltinAcp {
     classes: vec![
         EntryClass::Object,

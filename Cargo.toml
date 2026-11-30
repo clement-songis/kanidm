@@ -17,6 +17,7 @@ members = [
     "tools/iam_migrations/freeipa",
     "tools/iam_migrations/ldap",
     "tools/mail_sender",
+    "tools/hook_runner",
     "tools/orca",
     "unix_integration/common",
     "unix_integration/nss_sparkle_common",

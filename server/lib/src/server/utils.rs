@@ -39,4 +39,33 @@ impl QueryServerWriteTransaction<'_> {
             message_uuid
         })
     }
+
+    pub(crate) fn queue_hook_events(
+        &mut self,
+        events: Vec<OutboundMessage>,
+    ) -> Result<(), OperationError> {
+        let curtime_odt = self.get_curtime_odt();
+        let delete_after_odt = curtime_odt + DEFAULT_MESSAGE_RETENTION;
+
+        let entries = events
+            .into_iter()
+            .map(|event| {
+                EntryInitNew::from_iter([
+                    (
+                        Attribute::Class,
+                        ValueSetIutf8N::new(EntryClass::HookEvent.into()) as ValueSet,
+                    ),
+                    (Attribute::Uuid, ValueSetUuid::new(Uuid::new_v4())),
+                    (Attribute::SendAfter, ValueSetDateTime::new(curtime_odt)),
+                    (
+                        Attribute::DeleteAfter,
+                        ValueSetDateTime::new(delete_after_odt),
+                    ),
+                    (Attribute::MessageTemplate, ValueSetMessage::new(event)),
+                ])
+            })
+            .collect();
+
+        self.internal_create(entries)
+    }
 }

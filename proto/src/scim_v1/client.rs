@@ -224,6 +224,32 @@ pub struct ScimEntryFeature {
 }
 
 #[serde_as]
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[serde(rename_all = "snake_case")]
+pub struct ScimEntryHookEvent {
+    #[serde(flatten)]
+    pub header: ScimEntryHeader,
+
+    pub message_template: OutboundMessage,
+    pub send_after: ScimDateTime,
+    pub sent_at: Option<ScimDateTime>,
+
+    #[serde(flatten)]
+    pub attrs: BTreeMap<Attribute, JsonValue>,
+}
+
+#[serde_as]
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ScimListHookEvent {
+    pub schemas: Vec<String>,
+    pub total_results: u64,
+    pub items_per_page: Option<NonZeroU64>,
+    pub start_index: Option<NonZeroU64>,
+    pub resources: Vec<ScimEntryHookEvent>,
+}
+
+#[serde_as]
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct ScimListMessage {

@@ -166,6 +166,8 @@ msg_id: {message_id}
                 ),
             )
         }
+        // Queued under their own class and without a destination: never mailed.
+        OutboundMessage::HookEventV1 { .. } => (String::new(), String::new()),
     }
 }
 
