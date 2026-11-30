@@ -20,7 +20,7 @@ use kanidmd_lib::{
 
 mod admin;
 mod app_passwords;
-mod apps;
+pub(crate) mod apps;
 pub(crate) mod constants;
 mod cookies;
 mod csrf;

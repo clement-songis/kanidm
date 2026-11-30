@@ -1,4 +1,5 @@
 use crate::{ClientError, KanidmClient};
+use kanidm_proto::internal::ImageValue;
 use kanidm_proto::scim_v1::{
     client::{ScimEntryApplication, ScimEntryApplicationPost, ScimListApplication},
     ScimApplicationPassword, ScimApplicationPasswordCreate, ScimEntryGetQuery,
@@ -26,6 +27,21 @@ impl KanidmClient {
         query: Option<ScimEntryGetQuery>,
     ) -> Result<ScimListApplication, ClientError> {
         self.perform_get_request_query("/scim/v1/Application", query)
+            .await
+    }
+
+    /// Set the image shown for an application on the apps page.
+    pub async fn idm_application_update_image(
+        &self,
+        name: &str,
+        image: ImageValue,
+    ) -> Result<(), ClientError> {
+        self.perform_image_post(&format!("/scim/v1/Application/{name}/_image"), image)
+            .await
+    }
+
+    pub async fn idm_application_delete_image(&self, name: &str) -> Result<(), ClientError> {
+        self.perform_delete_request(format!("/scim/v1/Application/{name}/_image").as_str())
             .await
     }
 

@@ -1005,6 +1005,26 @@ pub enum ApplicationOpt {
         #[clap(name = "name")]
         name: String,
     },
+
+    #[clap(name = "set-image")]
+    /// The image shown for this application on the apps page.
+    SetImage {
+        #[clap(name = "name")]
+        name: String,
+        #[clap(name = "file-path")]
+        /// A local file path to an image to use as the icon for this application.
+        path: PathBuf,
+        #[clap(name = "image-type")]
+        /// The type of image being uploaded.
+        image_type: Option<ImageType>,
+    },
+
+    #[clap(name = "remove-image")]
+    /// Removes the image previously set.
+    RemoveImage {
+        #[clap(name = "name")]
+        name: String,
+    },
 }
 
 #[derive(Debug, Subcommand, Clone)]

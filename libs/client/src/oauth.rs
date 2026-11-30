@@ -215,6 +215,16 @@ impl KanidmClient {
         id: &str,
         image: ImageValue,
     ) -> Result<(), ClientError> {
+        self.perform_image_post(&format!("/v1/oauth2/{id}/_image"), image)
+            .await
+    }
+
+    /// Uploads an image as a multipart form.
+    pub(crate) async fn perform_image_post(
+        &self,
+        path: &str,
+        image: ImageValue,
+    ) -> Result<(), ClientError> {
         let file_content_type = image.filetype.as_content_type_str();
 
         let file_data = match multipart::Part::bytes(image.contents.clone())
@@ -234,10 +244,7 @@ impl KanidmClient {
         let form = multipart::Form::new().part("image", file_data);
 
         // send it
-        let response = self
-            .client
-            .post(self.make_url(&format!("/v1/oauth2/{id}/_image")))
-            .multipart(form);
+        let response = self.client.post(self.make_url(path)).multipart(form);
 
         let response = {
             let tguard = self.bearer_token.read().await;

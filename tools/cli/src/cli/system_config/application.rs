@@ -1,4 +1,4 @@
-use crate::{handle_client_error, ApplicationOpt, KanidmClientParser, OpType};
+use crate::{handle_client_error, oauth2::read_image, ApplicationOpt, KanidmClientParser, OpType};
 
 use kanidm_proto::{
     constants::{ATTR_SAMBA_DOMAIN_NAME, ATTR_SAMBA_DOMAIN_SID},
@@ -99,6 +99,31 @@ impl ApplicationOpt {
                     Err(e) => Err(e),
                 };
                 match result {
+                    Ok(()) => opt.output_mode.print_message("Success"),
+                    Err(e) => handle_client_error(e, opt.output_mode),
+                }
+            }
+            Self::SetImage {
+                name,
+                path,
+                image_type,
+            } => {
+                let image = match read_image(path, image_type.clone(), opt.debug) {
+                    Ok(image) => image,
+                    Err(err) => {
+                        eprintln!("{err:?}");
+                        return;
+                    }
+                };
+                let client = opt.to_client(OpType::Write).await;
+                match client.idm_application_update_image(name, image).await {
+                    Ok(()) => opt.output_mode.print_message("Success"),
+                    Err(e) => handle_client_error(e, opt.output_mode),
+                }
+            }
+            Self::RemoveImage { name } => {
+                let client = opt.to_client(OpType::Write).await;
+                match client.idm_application_delete_image(name).await {
                     Ok(()) => opt.output_mode.print_message("Success"),
                     Err(e) => handle_client_error(e, opt.output_mode),
                 }

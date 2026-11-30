@@ -1544,6 +1544,21 @@ impl QueryServerReadV1 {
         idms_prox_read.list_ldap_applications(&ident)
     }
 
+    #[instrument(level = "info", skip_all)]
+    pub async fn handle_ldap_application_image_get(
+        &self,
+        client_auth_info: ClientAuthInfo,
+        name: &str,
+    ) -> Result<Option<ImageValue>, OperationError> {
+        let ct = duration_from_epoch_now();
+        let mut idms_prox_read = self.idms.proxy_read().await?;
+        let ident = idms_prox_read
+            .validate_client_auth_info_to_ident(client_auth_info, ct)
+            .inspect_err(|err| error!(?err, "Invalid identity"))?;
+
+        idms_prox_read.ldap_application_image(&ident, name)
+    }
+
     #[instrument(
         level = "info",
         skip_all,

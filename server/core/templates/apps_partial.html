@@ -32,7 +32,11 @@
 		<a class="app-tile" href="/ui/app_passwords#app-(( app.name ))">
 			<span class="badge">LDAP</span>
 			<span class="app-tile-icon">
+				(% if app.has_image %)
+				<img src="/ui/images/application/(( app.name ))" alt="" />
+				(% else %)
 				<img class="placeholder" src="/pkg/img/icons/building-lock.svg?v=((crate::https::cache_buster::get_cache_buster_key()))" alt="" />
+				(% endif %)
 			</span>
 			<span class="app-tile-name">(( app.display_name ))</span>
 			<span class="app-tile-meta">

@@ -3,7 +3,8 @@
 use askama::Template;
 use askama_web::WebTemplate;
 use axum::{
-    extract::State,
+    extract::{Path, State},
+    http::{header::CONTENT_TYPE, StatusCode},
     response::{IntoResponse, Response},
     Extension,
 };
@@ -70,4 +71,26 @@ pub(crate) async fn view_apps_get(
         };
         (HxPushUrl(Urls::Apps.to_string()), apps_view).into_response()
     })
+}
+
+/// The image of an LDAP application the user may bind to.
+pub(crate) async fn view_app_image_get(
+    State(state): State<ServerState>,
+    VerifiedClientInformation(client_auth_info): VerifiedClientInformation,
+    Path(name): Path<String>,
+) -> Response {
+    match state
+        .qe_r_ref
+        .handle_ldap_application_image_get(client_auth_info, &name)
+        .await
+    {
+        Ok(Some(image)) => (
+            StatusCode::OK,
+            [(CONTENT_TYPE, image.filetype.as_content_type_str())],
+            image.contents,
+        )
+            .into_response(),
+        Ok(None) => (StatusCode::NOT_FOUND, "").into_response(),
+        Err(err) => crate::https::errors::WebError::from(err).into_response(),
+    }
 }

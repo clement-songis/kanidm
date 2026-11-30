@@ -1549,6 +1549,7 @@ pub static SCHEMA_CLASS_APPLICATION: LazyLock<SchemaClass> = LazyLock::new(|| Sc
     systemmust: vec![Attribute::LinkedGroup],
     systemmay: vec![
         Attribute::ApplicationUrl,
+        Attribute::Image,
         Attribute::SambaDomainName,
         Attribute::SambaDomainSid,
     ],
