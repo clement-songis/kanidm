@@ -14,7 +14,7 @@ use crate::{
 };
 use concread::cowcell::*;
 use hashbrown::HashMap;
-use kanidm_proto::internal::OperationError;
+use kanidm_proto::internal::{ImageValue, OperationError};
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -263,6 +263,7 @@ pub struct LdapApplicationSummary {
     pub display_name: String,
     /// The application serves a Samba domain, so its passwords may store NT hashes.
     pub samba: bool,
+    pub has_image: bool,
     pub passwords: Vec<ApplicationPasswordSummary>,
 }
 
@@ -287,26 +288,7 @@ impl IdmServerProxyReadTransaction<'_> {
         ident: &Identity,
     ) -> Result<Vec<LdapApplicationSummary>, OperationError> {
         let ident_uuid = ident.get_uuid();
-        let Some(ident_mo) = ident.get_memberof() else {
-            return Ok(Vec::with_capacity(0));
-        };
-        if ident_mo.is_empty() {
-            return Ok(Vec::with_capacity(0));
-        }
-
-        // Persons have no search access on applications, but membership of the
-        // linked group is precisely what entitles them to know about it.
-        let app_filter = filter!(f_and(vec![
-            f_eq(Attribute::Class, EntryClass::Application.into()),
-            f_or(
-                ident_mo
-                    .iter()
-                    .copied()
-                    .map(|uuid| f_eq(Attribute::LinkedGroup, PartialValue::Refer(uuid)))
-                    .collect()
-            ),
-        ]));
-        let app_entries = self.qs_read.internal_search(app_filter)?;
+        let app_entries = self.member_ldap_applications(ident, None)?;
 
         let self_filter = filter!(f_eq(Attribute::Uuid, PartialValue::Uuid(ident_uuid)));
         let self_entries =
@@ -348,6 +330,7 @@ impl IdmServerProxyReadTransaction<'_> {
                     name,
                     display_name,
                     samba,
+                    has_image: entry.get_ava_single_image(Attribute::Image).is_some(),
                     passwords: app_passwords,
                 })
             })
@@ -355,6 +338,48 @@ impl IdmServerProxyReadTransaction<'_> {
 
         apps.sort_unstable_by(|a, b| a.display_name.cmp(&b.display_name));
         Ok(apps)
+    }
+
+    /// The image of an LDAP application the identity may bind to.
+    pub fn ldap_application_image(
+        &mut self,
+        ident: &Identity,
+        name: &str,
+    ) -> Result<Option<ImageValue>, OperationError> {
+        Ok(self
+            .member_ldap_applications(ident, Some(name))?
+            .first()
+            .and_then(|entry| entry.get_ava_single_image(Attribute::Image)))
+    }
+
+    fn member_ldap_applications(
+        &mut self,
+        ident: &Identity,
+        name: Option<&str>,
+    ) -> Result<Vec<Arc<EntrySealedCommitted>>, OperationError> {
+        let Some(ident_mo) = ident.get_memberof() else {
+            return Ok(Vec::with_capacity(0));
+        };
+        if ident_mo.is_empty() {
+            return Ok(Vec::with_capacity(0));
+        }
+
+        // Persons have no search access on applications, but membership of the
+        // linked group is precisely what entitles them to know about it.
+        let mut conditions = vec![
+            f_eq(Attribute::Class, EntryClass::Application.into()),
+            f_or(
+                ident_mo
+                    .iter()
+                    .copied()
+                    .map(|uuid| f_eq(Attribute::LinkedGroup, PartialValue::Refer(uuid)))
+                    .collect(),
+            ),
+        ];
+        if let Some(name) = name {
+            conditions.push(f_eq(Attribute::Name, PartialValue::new_iname(name)));
+        }
+        self.qs_read.internal_search(filter!(f_and(conditions)))
     }
 }
 

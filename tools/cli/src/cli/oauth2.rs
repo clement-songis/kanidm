@@ -2,8 +2,10 @@ use crate::{
     handle_client_error, KanidmClientParser, Oauth2ClaimMapJoin, Oauth2Opt, OpType, OutputMode,
 };
 use anyhow::{Context, Error};
-use kanidm_proto::internal::{ImageValue, Oauth2ClaimMapJoin as ProtoOauth2ClaimMapJoin};
-use std::{fs::read, process::exit};
+use kanidm_proto::internal::{
+    ImageType, ImageValue, Oauth2ClaimMapJoin as ProtoOauth2ClaimMapJoin,
+};
+use std::{fs::read, path::Path, process::exit};
 
 impl Oauth2Opt {
     pub async fn exec(&self, opt: KanidmClientParser) {
@@ -226,39 +228,7 @@ impl Oauth2Opt {
                 path,
                 image_type,
             } => {
-                let img_res: Result<ImageValue, Error> = (move || {
-                    let file_name = path
-                        .file_name()
-                        .context("Please pass a file")?
-                        .to_str()
-                        .context("Path contains non utf-8")?
-                        .to_string();
-
-                    let image_type = match image_type {
-                        Some(val) => val.clone(),
-                        None => {
-                            path
-                                .extension().context("Path has no extension so we can't infer the imageType, or you could pass the optional imageType argument yourself.")?
-                                .to_str().context("Path contains invalid utf-8")?
-                                .try_into()
-                                .map_err(Error::msg)?
-                        }
-                    };
-
-                    let read_res = read(path);
-                    match read_res {
-                        Ok(data) => Ok(ImageValue::new(file_name, image_type, data)),
-                        Err(err) => {
-                            if opt.debug {
-                                eprintln!(
-                                    "{}",
-                                    kanidm_lib_file_permissions::diagnose_path(path.as_ref())
-                                );
-                            }
-                            Err(err).context(format!("Failed to read file at '{}'", path.display()))
-                        }
-                    }
-                })();
+                let img_res = read_image(path, image_type.clone(), opt.debug);
 
                 let img = match img_res {
                     Ok(img) => img,
@@ -527,6 +497,41 @@ impl Oauth2Opt {
                     Err(e) => handle_client_error(e, opt.output_mode),
                 }
             }
+        }
+    }
+}
+
+/// Reads an image to upload, inferring its type from the extension unless given.
+pub(crate) fn read_image(
+    path: &Path,
+    image_type: Option<ImageType>,
+    debug: bool,
+) -> Result<ImageValue, Error> {
+    let file_name = path
+        .file_name()
+        .context("Please pass a file")?
+        .to_str()
+        .context("Path contains non utf-8")?
+        .to_string();
+
+    let image_type = match image_type {
+        Some(val) => val,
+        None => path
+            .extension()
+            .context("Path has no extension so we can't infer the imageType, or you could pass the optional imageType argument yourself.")?
+            .to_str()
+            .context("Path contains invalid utf-8")?
+            .try_into()
+            .map_err(Error::msg)?,
+    };
+
+    match read(path) {
+        Ok(data) => Ok(ImageValue::new(file_name, image_type, data)),
+        Err(err) => {
+            if debug {
+                eprintln!("{}", kanidm_lib_file_permissions::diagnose_path(path));
+            }
+            Err(err).context(format!("Failed to read file at '{}'", path.display()))
         }
     }
 }

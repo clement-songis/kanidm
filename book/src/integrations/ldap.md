@@ -179,6 +179,24 @@ kanidm system domain set-ldap-allow-unix-password-bind [true|false]
 kanidm system domain set-ldap-allow-unix-password-bind -D admin false
 ```
 
+## Applications
+
+An LDAP application gives its users passwords of their own for one service, one per device and
+revocable on their own, instead of their main password:
+
+```bash
+kanidm system application create <name> <displayname> <linked_group>
+```
+
+Members of the linked group bind as `name=<user>,app=<name>,<basedn>` with a password of that
+application, created from the Applications page of the web UI. That page also lists the
+application, with the image set by:
+
+```bash
+kanidm system application set-image <name> <file-path> [image-type]
+kanidm system application remove-image <name>
+```
+
 ## Examples
 
 Given a default install with domain "idm.example.com" the configured LDAP DN will be "dc=idm,dc=example,dc=com".

@@ -536,8 +536,31 @@ pub(crate) async fn oauth2_id_image_post(
     State(state): State<ServerState>,
     VerifiedClientInformation(client_auth_info): VerifiedClientInformation,
     Path(rs_name): Path<String>,
-    mut multipart: axum::extract::Multipart,
+    multipart: axum::extract::Multipart,
 ) -> Result<Json<()>, WebError> {
+    let image = image_from_multipart(multipart).await?;
+
+    match image {
+        Some(image) => {
+            let rs_filter = oauth2_id(&rs_name);
+            state
+                .qe_w_ref
+                .handle_image_update(client_auth_info, rs_filter, Some(image))
+                .await
+                .map(Json::from)
+                .map_err(WebError::from)
+        }
+        None => Err(WebError::from(OperationError::InvalidAttribute(
+            "No image included, did you mean to use the DELETE method?".to_string(),
+        ))),
+    }
+}
+
+/// The image of a multipart upload form. Its content type must be one of
+/// [VALID_IMAGE_UPLOAD_CONTENT_TYPES].
+pub(crate) async fn image_from_multipart(
+    mut multipart: axum::extract::Multipart,
+) -> Result<Option<ImageValue>, WebError> {
     // because we might not get an image
     let mut image: Option<ImageValue> = None;
 
@@ -577,19 +600,5 @@ pub(crate) async fn oauth2_id_image_post(
             });
         };
     }
-
-    match image {
-        Some(image) => {
-            let rs_filter = oauth2_id(&rs_name);
-            state
-                .qe_w_ref
-                .handle_image_update(client_auth_info, rs_filter, Some(image))
-                .await
-                .map(Json::from)
-                .map_err(WebError::from)
-        }
-        None => Err(WebError::from(OperationError::InvalidAttribute(
-            "No image included, did you mean to use the DELETE method?".to_string(),
-        ))),
-    }
+    Ok(image)
 }

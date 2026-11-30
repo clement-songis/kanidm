@@ -88,6 +88,8 @@ impl Modify for SecurityAddon {
         super::v1_scim::scim_application_post,
         super::v1_scim::scim_application_id_get,
         super::v1_scim::scim_application_id_delete,
+        super::v1_scim::scim_application_id_image_post,
+        super::v1_scim::scim_application_id_image_delete,
         super::v1_scim::scim_schema_attribute_get,
         super::v1_scim::scim_schema_class_get,
         super::v1_scim::scim_message_get,

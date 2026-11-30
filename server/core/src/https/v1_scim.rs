@@ -669,6 +669,67 @@ async fn scim_application_id_delete(
         .map_err(WebError::from)
 }
 
+fn application_id(name: &str) -> Filter<FilterInvalid> {
+    filter_all!(f_and!([
+        f_eq(Attribute::Class, EntryClass::Application.into()),
+        f_eq(Attribute::Name, PartialValue::new_iname(name))
+    ]))
+}
+
+#[utoipa::path(
+    post,
+    path = "/scim/v1/Application/{id}/_image",
+    responses(
+        DefaultApiResponse,
+    ),
+    security(("token_jwt" = [])),
+    tag = "scim",
+    operation_id = "scim_application_id_image_post"
+)]
+/// Sets the image shown for an application on the apps page, from a multipart form with the
+/// image file.
+async fn scim_application_id_image_post(
+    State(state): State<ServerState>,
+    Path(id): Path<String>,
+    VerifiedClientInformation(client_auth_info): VerifiedClientInformation,
+    multipart: axum::extract::Multipart,
+) -> Result<Json<()>, WebError> {
+    let Some(image) = super::v1_oauth2::image_from_multipart(multipart).await? else {
+        return Err(WebError::from(OperationError::InvalidAttribute(
+            "No image included, did you mean to use the DELETE method?".to_string(),
+        )));
+    };
+    state
+        .qe_w_ref
+        .handle_image_update(client_auth_info, application_id(&id), Some(image))
+        .await
+        .map(Json::from)
+        .map_err(WebError::from)
+}
+
+#[utoipa::path(
+    delete,
+    path = "/scim/v1/Application/{id}/_image",
+    responses(
+        DefaultApiResponse,
+    ),
+    security(("token_jwt" = [])),
+    tag = "scim",
+    operation_id = "scim_application_id_image_delete"
+)]
+async fn scim_application_id_image_delete(
+    State(state): State<ServerState>,
+    Path(id): Path<String>,
+    VerifiedClientInformation(client_auth_info): VerifiedClientInformation,
+) -> Result<Json<()>, WebError> {
+    state
+        .qe_w_ref
+        .handle_image_update(client_auth_info, application_id(&id), None)
+        .await
+        .map(Json::from)
+        .map_err(WebError::from)
+}
+
 #[utoipa::path(
     get,
     path = "/scim/v1/Class",
@@ -1134,6 +1195,10 @@ pub fn route_setup() -> Router<ServerState> {
         .route(
             "/scim/v1/Application/{id}",
             get(scim_application_id_get).delete(scim_application_id_delete),
+        )
+        .route(
+            "/scim/v1/Application/{id}/_image",
+            post(scim_application_id_image_post).delete(scim_application_id_image_delete),
         )
         //  Class      /Class          GET                  List or query Schema Classes
         //
