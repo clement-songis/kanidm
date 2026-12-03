@@ -126,6 +126,15 @@ pub(crate) async fn view_profile_get(
 ) -> Result<Response, WebError> {
     let uat: &UserAuthToken = client_auth_info.pre_validated_uat()?;
 
+    // Only persons have a profile; service accounts such as idm_admin would get
+    // a 404 from the person lookup below.
+    if !uat
+        .ui_hints
+        .contains(&kanidm_proto::internal::UiHint::CredentialUpdate)
+    {
+        return Ok(Redirect::to(Urls::Apps.as_ref()).into_response());
+    }
+
     let (scim_person, scim_effective_access) =
         crate::https::views::admin::persons::get_person_info(
             uat.uuid,
