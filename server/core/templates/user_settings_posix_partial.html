@@ -1,19 +1,21 @@
 (% extends "user_settings_partial_base.html" %)
 
-(% block selected_setting_group %)Unix / POSIX(% endblock %)
+(% block selected_setting_group %)UNIX(% endblock %)
+(% block selected_setting_description %)<p>How you appear on UNIX-like systems that use this directory.</p>(% endblock %)
 
 (% block settings_window %)
 <section class="section">
-    <div class="form-grid">
-        <label for="posix-pwd-input">POSIX password</label>
-        <input class="input" type="text" id="posix-pwd-input" name="posix-pwd" disabled value="*********">
+(% if is_posix %)
+    <div class="stack">
+        <div class="form-grid">
+            <span class="label">UID and GID</span>
+            <span class="mono">(( gidnumber ))</span>
+        </div>
+        (( posix_form|safe ))
+        <p class="muted small">Set your UNIX password from the <a href=((Urls::UpdateCredentials))>credentials</a> page.</p>
     </div>
-    <div class="form-actions">
-    (% if can_rw %)
-        <button class="btn btn-primary" type="button" hx-post="/ui/api/user_settings/edit_posix">Edit</button>
-    (% else %)
-        <a href=(Urls::ProfileUnlock) class="btn btn-primary">((UiMessage::UnlockEdit))</a>
-    (% endif %)
-    </div>
+(% else %)
+    <div class="list-empty">Your account is not enabled for UNIX systems. Ask an administrator if you need it.</div>
+(% endif %)
 </section>
 (% endblock %)

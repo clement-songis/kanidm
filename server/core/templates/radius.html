@@ -14,12 +14,18 @@
                 <button type="button" class="btn btn-sm" data-copy-target="radius-secret"><span data-copy-label>Copy</span></button>
             </div>
         </div>
-        <div>
+        <div class="cluster">
             <button type="button" class="btn"
                 hx-post="/ui/radius/generate"
                 hx-target="div#main"
                 hx-confirm="Regenerate your RADIUS password? Devices using the current one will need to be updated.">
                 Regenerate password
+            </button>
+            <button type="button" class="btn btn-danger-outline"
+                hx-post="/ui/radius/delete"
+                hx-target="div#main"
+                hx-confirm="Delete your RADIUS password? Devices using it will no longer connect.">
+                Delete password
             </button>
         </div>
     </div>

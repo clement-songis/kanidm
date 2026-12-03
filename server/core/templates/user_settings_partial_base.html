@@ -22,6 +22,10 @@
                 ProfileMenuItems::AppPasswords, "building-lock") %)(% endcall %)
             (% call side_menu_item("RADIUS", (Urls::Radius),
                 ProfileMenuItems::Radius, "wifi") %)(% endcall %)
+            (% call side_menu_item("UNIX", (Urls::Posix),
+                ProfileMenuItems::Posix, "terminal") %)(% endcall %)
+            (% call side_menu_item("Sessions", (Urls::Sessions),
+                ProfileMenuItems::Sessions, "laptop") %)(% endcall %)
         </ul>
         <div id="settings-window">
             <div class="settings-title">
@@ -33,4 +37,5 @@
             (% endblock %)
         </div>
     </div>
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
 </main>

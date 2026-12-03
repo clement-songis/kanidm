@@ -19,7 +19,7 @@
             <ul class="topnav-links">
                 <li><a href=((Urls::Apps))>Applications</a></li>
                 (% if navbar_ctx.ui_hints.contains(&kanidm_proto::internal::UiHint::CredentialUpdate) %)
-                <li><a href=((Urls::Profile)) data-nav-match="/ui/profile /ui/update_credentials /ui/enrol /ui/radius /ui/app_passwords">Profile</a></li>
+                <li><a href=((Urls::Profile)) data-nav-match="/ui/profile /ui/update_credentials /ui/enrol /ui/radius /ui/app_passwords /ui/posix /ui/sessions">Profile</a></li>
                 (% endif %)
                 (% if navbar_ctx.ui_hints.contains(&kanidm_proto::internal::UiHint::ExperimentalFeatures) %)
                 <li><a href=((Urls::Admin)) data-nav-match="/ui/admin">Admin</a></li>

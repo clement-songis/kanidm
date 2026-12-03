@@ -1,0 +1,45 @@
+(% extends "user_settings_partial_base.html" %)
+
+(% block selected_setting_group %)Sessions(% endblock %)
+(% block selected_setting_description %)<p>Where you are signed in. Sign out of a session you do not recognise.</p>(% endblock %)
+
+(% block settings_window %)
+<section class="section">
+    (% if sessions.is_empty() %)
+    <div class="list-empty">You have no session.</div>
+    (% else %)
+    <div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">Method</th>
+                <th scope="col">Signed in</th>
+                <th scope="col" class="hide-sm">Expires</th>
+                <th scope="col" class="actions"><span class="sr-only">Actions</span></th>
+            </tr>
+        </thead>
+        <tbody>
+        (% for session in sessions %)
+            <tr>
+                <td>(( session.label ))(% if session.id == current_session.clone() %) <span class="badge badge-primary">this session</span>(% endif %)</td>
+                <td class="small mono">(( session.issued_at ))</td>
+                <td class="small mono hide-sm">(( session.expires ))</td>
+                <td class="actions">
+                (% if can_rw %)
+                    <form hx-post="/ui/api/sessions/(( session.id ))/destroy"
+                          hx-confirm="(% if session.id == current_session.clone() %)Sign out of this browser?(% else %)Sign this session out?(% endif %)">
+                        <button type="submit" class="btn btn-sm btn-danger-outline">Sign out</button>
+                    </form>
+                (% endif %)
+                </td>
+            </tr>
+        (% endfor %)
+        </tbody>
+    </table>
+    </div>
+    (% endif %)
+    (% if !can_rw %)
+    <div><a href="/ui/unlock" class="btn">Unlock to sign sessions out</a></div>
+    (% endif %)
+</section>
+(% endblock %)
