@@ -6,47 +6,89 @@
 <nav aria-label="Breadcrumb">
     <ol class="breadcrumb">
         <li><a href="/ui/admin/persons" hx-target="#main">Persons</a></li>
-        <li aria-current="page">(( person.spn ))</li>
+        <li aria-current="page">(( entry.text(Attribute::Spn) ))</li>
     </ol>
 </nav>
 
 <div class="settings-title">
-    <h1 class="break">(( person.displayname ))</h1>
-    <p class="mono">(( person.spn ))</p>
+    <h1 class="break">(( entry.text(Attribute::DisplayName) ))</h1>
+    <p class="mono">(( entry.text(Attribute::Spn) )) · (( entry.uuid ))</p>
 </div>
 
 <section class="section">
     <div class="section-header"><div><h2>Details</h2></div></div>
-    (% include "admin_person_details_partial.html" %)
+    (( details_form|safe ))
 </section>
 
-(% if scim_effective_access.search.check(&Attribute::Mail) %)
+(% if !validity_form.is_empty() %)
 <section class="section">
-    <div class="section-header"><div><h2>Email addresses</h2></div></div>
-    (% if person.mails.len() == 0 %)
-    <div class="list-empty">There are no email addresses associated with this person.</div>
-    (% else %)
-    <div class="list">
-        (% for mail in person.mails %)
-        <a href="mailto:(( mail.value ))" id="personMail(( loop.index ))" class="list-item">
-            <span class="grow break">(( mail.value ))</span>
-            (% if mail.primary %)<span class="badge badge-primary">primary</span>(% endif %)
-        </a>
-        (% endfor %)
-    </div>
-    (% endif %)
+    <div class="section-header"><div>
+        <h2>Validity</h2>
+        <p>When the account may authenticate.</p>
+    </div></div>
+    (( validity_form|safe ))
 </section>
 (% endif %)
 
-(% if scim_effective_access.search.check(&Attribute::DirectMemberOf) %)
+(% if can_reset_credentials || can_reset_softlock %)
+<section class="section">
+    <div class="section-header"><div>
+        <h2>Credentials</h2>
+        <p>Let the person set or replace their credentials with a reset link.</p>
+    </div></div>
+    <div class="stack">
+    (% if can_reset_credentials %)
+    <form hx-post="/ui/api/admin/person/(( entry.uuid ))/reset_token"
+          hx-target="#reset-token-result"
+          class="cluster">
+        <select class="input" name="ttl" aria-label="Link validity">
+            <option value="900">Valid 15 minutes</option>
+            <option value="3600" selected>Valid 1 hour</option>
+            <option value="86400">Valid 1 day</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Create reset link</button>
+    </form>
+    <form hx-post="/ui/api/admin/person/(( entry.uuid ))/reset_token/send"
+          hx-target="#reset-token-result"
+          class="cluster">
+        <input type="email" class="input grow" name="email"
+            aria-label="Address to send the link to" placeholder="Primary address, or another address of the person">
+        <select class="input" name="ttl" aria-label="Link validity">
+            <option value="3600" selected>Valid 1 hour</option>
+            <option value="86400">Valid 1 day</option>
+        </select>
+        <button type="submit" class="btn">Send by email</button>
+    </form>
+    <div id="reset-token-result"></div>
+    (% endif %)
+    (% if can_reset_softlock %)
+    <div class="cluster">
+        <span class="muted grow">Too many failed attempts lock a credential for a while.</span>
+        <button type="button" class="btn"
+            hx-post="/ui/api/admin/person/(( entry.uuid ))/softlock_reset"
+            hx-swap="none">Reset softlocks</button>
+    </div>
+    (% endif %)
+    </div>
+</section>
+(% else if !entry.can_rw %)
+<section class="section">
+    <div class="section-header"><div><h2>Credentials</h2></div></div>
+    <a href="/ui/unlock" class="btn">Unlock to manage credentials</a>
+</section>
+(% endif %)
+
+(( account|safe ))
+
+(% if entry.can_read(Attribute::DirectMemberOf) %)
 <section class="section">
     <div class="section-header"><div><h2>Direct member of</h2></div></div>
-    (% if person.groups.len() == 0 %)
+    (% if groups.is_empty() %)
     <div class="list-empty">This person is not a direct member of any group.</div>
     (% else %)
     <div class="list">
-        (% for group in person.groups %)
-        <a href="/ui/admin/group/(( group.uuid ))/view" hx-target="#main" id="personGroup(( loop.index ))" class="list-item">
+        (% for group in groups %)
+        <a href="/ui/admin/group/(( group.uuid ))/view" hx-target="#main" class="list-item">
             <span class="item-icon"><img src="/pkg/img/icon-groups.svg" alt="" /></span>
             <span class="grow break">(( group.value ))</span>
         </a>
