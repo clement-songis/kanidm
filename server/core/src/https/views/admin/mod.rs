@@ -10,6 +10,7 @@ pub(crate) mod common;
 pub(crate) mod groups;
 pub(crate) mod oauth2;
 pub(crate) mod persons;
+pub(crate) mod service_accounts;
 
 pub fn admin_router() -> Router<ServerState> {
     let unguarded_router = Router::new()
@@ -20,6 +21,14 @@ pub fn admin_router() -> Router<ServerState> {
         )
         .route("/groups", get(groups::view_groups_get))
         .route("/group/{group_uuid}/view", get(groups::view_group_view_get))
+        .route(
+            "/service_accounts",
+            get(service_accounts::view_service_accounts_get),
+        )
+        .route(
+            "/service_account/{uuid}/view",
+            get(service_accounts::view_service_account_get),
+        )
         .route("/oauth2", get(oauth2::view_oauth2_get));
     let guarded_router = Router::new().layer(HxRequestGuardLayer::new("/ui"));
 
@@ -61,6 +70,26 @@ pub fn admin_api_router() -> Router<ServerState> {
         .route(
             "/account/{kind}/{uuid}/session/{session_id}/destroy",
             post(accounts::session_destroy),
+        )
+        .route(
+            "/service_account/create",
+            post(service_accounts::create_service_account),
+        )
+        .route(
+            "/service_account/{uuid}/remove",
+            post(service_accounts::remove_service_account),
+        )
+        .route(
+            "/service_account/{uuid}/attrs/{section}",
+            post(service_accounts::save_service_account_attrs),
+        )
+        .route(
+            "/service_account/{uuid}/api_token/generate",
+            post(service_accounts::generate_api_token),
+        )
+        .route(
+            "/service_account/{uuid}/api_token/{token_id}/destroy",
+            post(service_accounts::destroy_api_token),
         )
         .route("/group/create", post(groups::create_group))
         .route(

@@ -4,7 +4,7 @@ use super::{
     common::{
         error_toast, format_datetime, rerender, AdminEntry, AttrFormPartial, FieldKind, FieldSpec,
     },
-    persons,
+    persons, service_accounts,
 };
 use crate::https::{
     extractors::{DomainInfo, VerifiedClientInformation},
@@ -35,18 +35,21 @@ use uuid::Uuid;
 #[serde(rename_all = "snake_case")]
 pub(crate) enum AccountKind {
     Person,
+    ServiceAccount,
 }
 
 impl AccountKind {
     pub(crate) fn path(&self) -> &'static str {
         match self {
             AccountKind::Person => "person",
+            AccountKind::ServiceAccount => "service_account",
         }
     }
 
     pub(crate) fn class(&self) -> EntryClass {
         match self {
             AccountKind::Person => EntryClass::Person,
+            AccountKind::ServiceAccount => EntryClass::ServiceAccount,
         }
     }
 }
@@ -176,6 +179,27 @@ pub(crate) fn auth_sessions(entry: &AdminEntry) -> Vec<SessionView> {
     }
 }
 
+pub(crate) fn api_tokens(entry: &AdminEntry) -> Vec<SessionView> {
+    match entry.attrs.get(&Attribute::ApiTokenSession) {
+        Some(ScimValueKanidm::ApiToken(tokens)) => tokens
+            .iter()
+            .map(|token| SessionView {
+                id: token.id,
+                label: token.label.clone(),
+                issued_at: format_datetime(&token.issued_at),
+                expires: token
+                    .expires
+                    .as_ref()
+                    .map(format_datetime)
+                    .unwrap_or_else(|| "never".to_string()),
+                revoked: false,
+                scope: token.scope.clone(),
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
 /// Renders the account page again after a change to what it lists.
 pub(crate) async fn render_account(
     kind: AccountKind,
@@ -188,6 +212,9 @@ pub(crate) async fn render_account(
         AccountKind::Person => {
             rerender(persons::person_partial(state, kopid, client_auth_info, uuid).await?)
         }
+        AccountKind::ServiceAccount => rerender(
+            service_accounts::service_account_partial(state, kopid, client_auth_info, uuid).await?,
+        ),
     })
 }
 
