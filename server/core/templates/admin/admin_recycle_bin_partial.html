@@ -1,0 +1,49 @@
+(% extends "admin/admin_partial_base.html" %)
+
+(% block recycle_bin_item_extra_classes %)active(% endblock %)
+
+(% block admin_page %)
+<div class="settings-title">
+    <h1>Recycle bin</h1>
+    <p>Deleted entries are kept here for a while before they are removed for good.</p>
+</div>
+
+<section class="section">
+    (% if entries.is_empty() %)
+    <div class="list-empty">The recycle bin is empty, or you may not see its entries.</div>
+    (% else %)
+    <div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">Entry</th>
+                <th scope="col">Classes</th>
+                <th scope="col" class="hide-sm">UUID</th>
+                <th scope="col" class="actions"><span class="sr-only">Actions</span></th>
+            </tr>
+        </thead>
+        <tbody>
+        (% for entry in entries %)
+            <tr>
+                <td class="break">(( entry.name ))</td>
+                <td class="small">(( entry.classes ))</td>
+                <td class="mono subtle small hide-sm">(( entry.uuid ))</td>
+                <td class="actions">
+                (% if can_rw %)
+                    <form hx-post="/ui/api/admin/recycle_bin/(( entry.uuid ))/revive"
+                          hx-confirm="Restore &quot;(( entry.name ))&quot;?">
+                        <button type="submit" class="btn btn-sm">Revive</button>
+                    </form>
+                (% endif %)
+                </td>
+            </tr>
+        (% endfor %)
+        </tbody>
+    </table>
+    </div>
+    (% endif %)
+    (% if !can_rw %)
+    <div><a href="/ui/unlock" class="btn">Unlock to revive entries</a></div>
+    (% endif %)
+</section>
+(% endblock %)
