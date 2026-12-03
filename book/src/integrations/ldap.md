@@ -197,6 +197,14 @@ kanidm system application set-image <name> <file-path> [image-type]
 kanidm system application remove-image <name>
 ```
 
+With a URL, the tile opens the application itself, and its password count
+links to the passwords page:
+
+```bash
+kanidm system application set-url <name> <url>
+kanidm system application clear-url <name>
+```
+
 ## Examples
 
 Given a default install with domain "idm.example.com" the configured LDAP DN will be "dc=idm,dc=example,dc=com".

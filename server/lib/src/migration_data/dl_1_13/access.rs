@@ -1892,6 +1892,7 @@ pub static IDM_ACP_APPLICATION_MANAGE_DL8: LazyLock<BuiltinAcp> = LazyLock::new(
         Attribute::SambaDomainName,
         Attribute::SambaDomainSid,
         Attribute::Image,
+        Attribute::ApplicationUrl,
     ],
     create_attrs: vec![
         Attribute::Class,
@@ -1905,6 +1906,7 @@ pub static IDM_ACP_APPLICATION_MANAGE_DL8: LazyLock<BuiltinAcp> = LazyLock::new(
         Attribute::SambaDomainName,
         Attribute::SambaDomainSid,
         Attribute::Image,
+        Attribute::ApplicationUrl,
     ],
     create_classes: vec![
         EntryClass::Object,
@@ -1924,6 +1926,7 @@ pub static IDM_ACP_APPLICATION_MANAGE_DL8: LazyLock<BuiltinAcp> = LazyLock::new(
         Attribute::SambaDomainName,
         Attribute::SambaDomainSid,
         Attribute::Image,
+        Attribute::ApplicationUrl,
     ],
     modify_removed_attrs: vec![
         Attribute::Name,
@@ -1938,6 +1941,7 @@ pub static IDM_ACP_APPLICATION_MANAGE_DL8: LazyLock<BuiltinAcp> = LazyLock::new(
         Attribute::SambaDomainName,
         Attribute::SambaDomainSid,
         Attribute::Image,
+        Attribute::ApplicationUrl,
     ],
     ..Default::default()
 });

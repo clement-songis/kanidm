@@ -1380,6 +1380,52 @@ a.app-tile:hover .external {
   opacity: 1;
 }
 
+/* An LDAP application with a URL: the tile opens it, its meta line links to
+   the passwords. The open link stretches over the tile, under that line. */
+.app-tile-split:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong);
+}
+
+.app-tile-open {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  color: inherit;
+}
+
+.app-tile-open:hover {
+  text-decoration: none;
+}
+
+.app-tile-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.app-tile-split:hover .external {
+  opacity: 1;
+}
+
+.app-tile-settings {
+  position: relative;
+  z-index: 1;
+  margin-top: 0;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius);
+  color: var(--text-muted);
+}
+
+.app-tile-settings:hover {
+  color: var(--text);
+  background: var(--surface-2);
+  text-decoration: none;
+}
+
 .empty-state {
   display: flex;
   flex-direction: column;

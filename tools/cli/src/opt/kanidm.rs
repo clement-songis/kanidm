@@ -1006,6 +1006,22 @@ pub enum ApplicationOpt {
         name: String,
     },
 
+    #[clap(name = "set-url")]
+    /// The URL the apps page opens for this application, beside the link to its passwords.
+    SetUrl {
+        #[clap(name = "name")]
+        name: String,
+        #[clap(name = "url")]
+        url: Url,
+    },
+
+    #[clap(name = "clear-url")]
+    /// Removes the URL previously set.
+    ClearUrl {
+        #[clap(name = "name")]
+        name: String,
+    },
+
     #[clap(name = "set-image")]
     /// The image shown for this application on the apps page.
     SetImage {

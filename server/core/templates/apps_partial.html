@@ -29,6 +29,27 @@
 		(% endmatch %)
 		(% endfor %)
 		(% for app in ldap_apps %)
+		(% match app.url %)
+		(% when Some with (url) %)
+		<div class="app-tile app-tile-split">
+			<span class="badge">LDAP</span>
+			<a class="app-tile-open" href="(( url ))" target="_blank" rel="noopener">
+				<svg class="external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M7 17 17 7M8 7h9v9" /></svg>
+				<span class="app-tile-icon">
+					(% if app.has_image %)
+					<img src="/ui/images/application/(( app.name ))" alt="" />
+					(% else %)
+					<img class="placeholder" src="/pkg/img/icons/building-lock.svg?v=((crate::https::cache_buster::get_cache_buster_key()))" alt="" />
+					(% endif %)
+				</span>
+				<span class="app-tile-name">(( app.display_name ))</span>
+			</a>
+			<a class="app-tile-meta app-tile-settings" href="/ui/app_passwords#app-(( app.name ))">
+				(% if app.passwords.is_empty() %)No password yet(% else if app.passwords.len() == 1 %)1 password(% else %)(( app.passwords.len() )) passwords(% endif %)
+			</a>
+		</div>
+		(% when None %)
 		<a class="app-tile" href="/ui/app_passwords#app-(( app.name ))">
 			<span class="badge">LDAP</span>
 			<span class="app-tile-icon">
@@ -43,6 +64,7 @@
 				(% if app.passwords.is_empty() %)No password yet(% else if app.passwords.len() == 1 %)1 password(% else %)(( app.passwords.len() )) passwords(% endif %)
 			</span>
 		</a>
+		(% endmatch %)
 		(% endfor %)
 	</div>
 	(% endif %)

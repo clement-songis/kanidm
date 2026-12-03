@@ -1,7 +1,7 @@
 use crate::{handle_client_error, oauth2::read_image, ApplicationOpt, KanidmClientParser, OpType};
 
 use kanidm_proto::{
-    constants::{ATTR_SAMBA_DOMAIN_NAME, ATTR_SAMBA_DOMAIN_SID},
+    constants::{ATTR_APPLICATION_URL, ATTR_SAMBA_DOMAIN_NAME, ATTR_SAMBA_DOMAIN_SID},
     scim_v1::client::{ScimEntryApplicationPost, ScimReference},
 };
 
@@ -99,6 +99,26 @@ impl ApplicationOpt {
                     Err(e) => Err(e),
                 };
                 match result {
+                    Ok(()) => opt.output_mode.print_message("Success"),
+                    Err(e) => handle_client_error(e, opt.output_mode),
+                }
+            }
+            Self::SetUrl { name, url } => {
+                let client = opt.to_client(OpType::Write).await;
+                match client
+                    .idm_service_account_set_attr(name, ATTR_APPLICATION_URL, &[url.as_str()])
+                    .await
+                {
+                    Ok(()) => opt.output_mode.print_message("Success"),
+                    Err(e) => handle_client_error(e, opt.output_mode),
+                }
+            }
+            Self::ClearUrl { name } => {
+                let client = opt.to_client(OpType::Write).await;
+                match client
+                    .idm_service_account_purge_attr(name, ATTR_APPLICATION_URL)
+                    .await
+                {
                     Ok(()) => opt.output_mode.print_message("Success"),
                     Err(e) => handle_client_error(e, opt.output_mode),
                 }
