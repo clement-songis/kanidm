@@ -167,6 +167,10 @@ pub static BUILTIN_GROUP_PEOPLE_ADMINS: LazyLock<BuiltinGroup> = LazyLock::new(|
     uuid: UUID_IDM_PEOPLE_ADMINS,
     entry_managed_by: Some(UUID_IDM_ADMINS),
     members: vec![UUID_IDM_ADMINS],
+    extra_attributes: vec![(
+        Attribute::GrantUiHint,
+        Value::UiHint(UiHint::ExperimentalFeatures),
+    )],
     ..Default::default()
 });
 
@@ -221,6 +225,10 @@ pub static BUILTIN_GROUP_OAUTH2_ADMINS: LazyLock<BuiltinGroup> = LazyLock::new(|
     uuid: UUID_IDM_OAUTH2_ADMINS,
     entry_managed_by: Some(UUID_IDM_ADMINS),
     members: vec![UUID_IDM_ADMINS],
+    extra_attributes: vec![(
+        Attribute::GrantUiHint,
+        Value::UiHint(UiHint::ExperimentalFeatures),
+    )],
     ..Default::default()
 });
 
@@ -339,6 +347,10 @@ pub static IDM_GROUP_ADMINS_V1: LazyLock<BuiltinGroup> = LazyLock::new(|| Builti
     uuid: UUID_IDM_GROUP_ADMINS,
     entry_managed_by: Some(UUID_IDM_ADMINS),
     members: vec![UUID_IDM_ADMINS],
+    extra_attributes: vec![(
+        Attribute::GrantUiHint,
+        Value::UiHint(UiHint::ExperimentalFeatures),
+    )],
     ..Default::default()
 });
 
