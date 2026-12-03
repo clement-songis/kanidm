@@ -59,6 +59,9 @@ pub const PATCH_LEVEL_6: u32 = 6;
 /// Lets application admins set an application's URL on databases already at
 /// the target level.
 pub const PATCH_LEVEL_7: u32 = 7;
+/// Shows the admin pages to the people, group and OAuth2 admins on databases
+/// already at the target level.
+pub const PATCH_LEVEL_8: u32 = 8;
 
 /// Domain Level introduced with 1.6.0.
 /// Deprecated as of 1.8.0
@@ -102,7 +105,7 @@ pub const DOMAIN_LEVEL_1_14: DomainVersion = 18;
 // the corresponding level.
 pub const DOMAIN_TGT_LEVEL: DomainVersion = DOMAIN_LEVEL_1_13;
 // The current patch level if any out of band fixes are required.
-pub const DOMAIN_TGT_PATCH_LEVEL: u32 = PATCH_LEVEL_7;
+pub const DOMAIN_TGT_PATCH_LEVEL: u32 = PATCH_LEVEL_8;
 
 // The maximum supported domain functional level. This generally
 // represents a *future* version of the server which doesn't exist
