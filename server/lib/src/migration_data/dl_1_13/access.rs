@@ -998,6 +998,7 @@ pub static IDM_ACP_SELF_WRITE_DL8: LazyLock<BuiltinAcp> = LazyLock::new(|| {
             Attribute::AttestedPasskeys,
             Attribute::UserAuthTokenSession,
             Attribute::ApplicationPassword,
+            Attribute::LoginShell,
         ],
         modify_present_attrs: vec![
             Attribute::RadiusSecret,
@@ -1007,6 +1008,7 @@ pub static IDM_ACP_SELF_WRITE_DL8: LazyLock<BuiltinAcp> = LazyLock::new(|| {
             Attribute::PassKeys,
             Attribute::AttestedPasskeys,
             Attribute::ApplicationPassword,
+            Attribute::LoginShell,
         ],
         ..Default::default()
 }

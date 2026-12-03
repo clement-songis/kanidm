@@ -483,6 +483,57 @@ pub(crate) async fn remove_totp(
     Ok(get_cu_partial_response(cu_status))
 }
 
+#[derive(Template, WebTemplate)]
+#[template(path = "credential_update_backup_codes_partial.html")]
+struct BackupCodesPartial {
+    codes: Vec<String>,
+}
+
+/// The codes are already part of the session's credential, only this response shows them.
+pub(crate) async fn view_generate_backup_codes(
+    State(state): State<ServerState>,
+    Extension(kopid): Extension<KOpId>,
+    DomainInfo(domain_info): DomainInfo,
+    jar: CookieJar,
+) -> axum::response::Result<Response> {
+    let cu_session_token: CUSessionToken = get_cu_session(&jar).await?;
+
+    let cu_status = state
+        .qe_r_ref
+        .handle_idmcredentialupdate(
+            cu_session_token,
+            CURequest::BackupCodeGenerate,
+            kopid.eventid,
+        )
+        .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))
+        .await?;
+
+    Ok(match cu_status.mfaregstate {
+        CURegState::BackupCodes(mut codes) => {
+            codes.sort();
+            BackupCodesPartial { codes }.into_response()
+        }
+        _ => get_cu_partial_response(cu_status),
+    })
+}
+
+pub(crate) async fn remove_backup_codes(
+    State(state): State<ServerState>,
+    Extension(kopid): Extension<KOpId>,
+    DomainInfo(domain_info): DomainInfo,
+    jar: CookieJar,
+) -> axum::response::Result<Response> {
+    let cu_session_token: CUSessionToken = get_cu_session(&jar).await?;
+
+    let cu_status = state
+        .qe_r_ref
+        .handle_idmcredentialupdate(cu_session_token, CURequest::BackupCodeRemove, kopid.eventid)
+        .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))
+        .await?;
+
+    Ok(get_cu_partial_response(cu_status))
+}
+
 pub(crate) async fn remove_passkey(
     State(state): State<ServerState>,
     Extension(kopid): Extension<KOpId>,

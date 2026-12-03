@@ -29,11 +29,13 @@ mod errors;
 mod login;
 mod navbar;
 mod oauth2;
+mod posix;
 mod profile;
 mod radius;
 mod reauth;
 mod recover;
 mod reset;
+mod sessions;
 mod signup;
 
 #[derive(Template, WebTemplate)]
@@ -130,6 +132,8 @@ pub fn view_router(state: ServerState) -> Router<ServerState> {
         .route("/profile/diff", get(profile::view_profile_get))
         .route("/radius", get(radius::view_radius_get))
         .route("/app_passwords", get(app_passwords::view_app_passwords_get))
+        .route("/posix", get(posix::view_posix_get))
+        .route("/sessions", get(sessions::view_sessions_get))
         .route("/unlock", get(login::view_reauth_to_referer_get))
         .route("/logout", get(login::view_logout_get));
 
@@ -149,10 +153,24 @@ pub fn view_router(state: ServerState) -> Router<ServerState> {
         .route("/reset/add_passkey", post(reset::view_new_passkey))
         .route("/reset/set_unixcred", post(reset::view_set_unixcred))
         .route(
+            "/reset/backup_codes",
+            post(reset::view_generate_backup_codes),
+        )
+        .route("/api/remove_backup_codes", post(reset::remove_backup_codes))
+        .route(
             "/reset/add_ssh_publickey",
             post(reset::view_add_ssh_publickey),
         )
         .route("/radius/generate", post(radius::view_radius_post))
+        .route("/radius/delete", post(radius::view_radius_delete_post))
+        .route(
+            "/api/user_settings/edit_posix",
+            post(posix::view_posix_post),
+        )
+        .route(
+            "/api/sessions/{session_id}/destroy",
+            post(sessions::view_session_destroy_post),
+        )
         .route(
             "/api/app_passwords/create",
             post(app_passwords::view_app_password_create_post),

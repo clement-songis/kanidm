@@ -9,6 +9,8 @@ pub(crate) enum ProfileMenuItems {
     UnixPassword,
     Radius,
     AppPasswords,
+    Posix,
+    Sessions,
 }
 
 // pub(crate) enum UiMessage {
@@ -39,6 +41,8 @@ pub(crate) enum Urls {
     Signup,
     Admin,
     AppPasswords,
+    Posix,
+    Sessions,
 }
 
 impl AsRef<str> for Urls {
@@ -59,6 +63,8 @@ impl AsRef<str> for Urls {
             Self::Signup => "/ui/signup",
             Self::Admin => "/ui/admin/persons",
             Self::AppPasswords => "/ui/app_passwords",
+            Self::Posix => "/ui/posix",
+            Self::Sessions => "/ui/sessions",
         }
     }
 }
