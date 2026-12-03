@@ -6,6 +6,7 @@ use axum::{
 use axum_htmx::HxRequestGuardLayer;
 
 pub(crate) mod accounts;
+pub(crate) mod applications;
 pub(crate) mod common;
 pub(crate) mod groups;
 pub(crate) mod oauth2;
@@ -28,6 +29,11 @@ pub fn admin_router() -> Router<ServerState> {
         .route(
             "/service_account/{uuid}/view",
             get(service_accounts::view_service_account_get),
+        )
+        .route("/applications", get(applications::view_applications_get))
+        .route(
+            "/application/{uuid}/view",
+            get(applications::view_application_get),
         )
         .route("/oauth2", get(oauth2::view_oauth2_get))
         .route("/oauth2/{uuid}/view", get(oauth2::view_oauth2_client_get));
@@ -91,6 +97,26 @@ pub fn admin_api_router() -> Router<ServerState> {
         .route(
             "/service_account/{uuid}/api_token/{token_id}/destroy",
             post(service_accounts::destroy_api_token),
+        )
+        .route(
+            "/application/create",
+            post(applications::create_application),
+        )
+        .route(
+            "/application/{uuid}/remove",
+            post(applications::remove_application),
+        )
+        .route(
+            "/application/{uuid}/attrs/{section}",
+            post(applications::save_application_attrs),
+        )
+        .route(
+            "/application/{uuid}/image",
+            post(applications::set_application_image),
+        )
+        .route(
+            "/application/{uuid}/image/remove",
+            post(applications::remove_application_image),
         )
         .route("/oauth2/create", post(oauth2::create_oauth2))
         .route("/oauth2/{uuid}/remove", post(oauth2::remove_oauth2))
