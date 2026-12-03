@@ -13,6 +13,12 @@
             (% match field.kind %)
             (% when FieldKind::Multi %)
             <textarea class="input" id="(( id ))-(( field.name ))" name="(( field.name ))" rows="3">(( field.value ))</textarea>
+            (% when FieldKind::Bool %)
+            <select class="input" id="(( id ))-(( field.name ))" name="(( field.name ))">
+                <option value=""(% if field.value.is_empty() %) selected(% endif %)>Default</option>
+                <option value="true"(% if field.value == "true" %) selected(% endif %)>Yes</option>
+                <option value="false"(% if field.value == "false" %) selected(% endif %)>No</option>
+            </select>
             (% when FieldKind::Number %)
             <input class="input" type="number" min="0" id="(( id ))-(( field.name ))" name="(( field.name ))" value="(( field.value ))">
             (% when FieldKind::DateTime %)

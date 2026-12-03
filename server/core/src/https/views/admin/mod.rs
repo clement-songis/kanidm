@@ -63,7 +63,18 @@ pub fn admin_api_router() -> Router<ServerState> {
             post(accounts::session_destroy),
         )
         .route("/group/create", post(groups::create_group))
-        .route("/group/{group_uuid}", post(groups::edit_group))
+        .route(
+            "/group/{group_uuid}/attrs/{section}",
+            post(groups::save_group_attrs),
+        )
+        .route(
+            "/group/{group_uuid}/posix_enable",
+            post(groups::enable_group_posix),
+        )
+        .route(
+            "/group/{group_uuid}/policy_enable",
+            post(groups::enable_group_policy),
+        )
         .route("/group/{group_uuid}/remove", post(groups::remove_group))
         .route("/group/{group_uuid}/add_member", post(groups::add_member))
         .route(

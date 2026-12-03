@@ -5,7 +5,7 @@
     <td class="mono subtle small hide-sm">(( group_uuid ))</td>
     <td class="actions">
         <form hx-swap="delete"
-                hx-get="/ui/api/admin/group/(( group_uuid ))/remove"
+                hx-post="/ui/api/admin/group/(( group_uuid ))/remove"
                 hx-confirm="Are you sure you wish to delete the group &quot;((group_name))&quot;?">
             <button class="btn btn-sm btn-danger-outline" id="delete-group-button">Delete</button>
         </form>
