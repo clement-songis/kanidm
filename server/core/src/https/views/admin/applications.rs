@@ -2,7 +2,7 @@
 
 use super::common::{
     entry_filter, error_toast, fetch_entry, rerender, save_fields, search_entries, toast_result,
-    uat_can_rw, update_image, AdminEntry, AttrFormPartial, FieldKind, FieldSpec, SavedToast,
+    update_image, AdminEntry, AttrFormPartial, FieldKind, FieldSpec, SavedToast,
 };
 use crate::https::{
     extractors::{DomainInfo, VerifiedClientInformation},
@@ -81,7 +81,7 @@ struct ApplicationsView {
 #[template(path = "admin/admin_applications_partial.html")]
 struct ApplicationsPartial {
     applications: Vec<AdminEntry>,
-    can_rw: bool,
+    can_create: bool,
 }
 
 async fn applications_partial(
@@ -98,7 +98,13 @@ async fn applications_partial(
             &APPLICATION_LIST_ATTRIBUTES,
         )
         .await?,
-        can_rw: uat_can_rw(client_auth_info),
+        can_create: super::common::viewer_can_create(
+            state,
+            kopid,
+            client_auth_info,
+            &[kanidmd_lib::constants::UUID_IDM_APPLICATION_ADMINS],
+        )
+        .await,
     })
 }
 

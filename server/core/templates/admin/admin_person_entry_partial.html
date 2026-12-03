@@ -6,10 +6,12 @@
   <td class="break">(( person_mail | assigned_or("—") ))</td>
   <td class="mono subtle small hide-sm">(( person_uuid ))</td>
   <td class="actions">
+    (% if can_delete %)
     <form hx-post="/ui/api/admin/person/(( person_uuid ))/remove"
           hx-swap="delete"
           hx-confirm="Are you sure you wish to delete the person &quot;((person_name))&quot;?">
       <button class="btn btn-sm btn-danger-outline" id="delete-person-button">Delete</button>
     </form>
+    (% endif %)
   </td>
 </tr>

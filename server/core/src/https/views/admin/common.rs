@@ -321,6 +321,40 @@ pub(crate) async fn search_entries(
         .collect())
 }
 
+/// Create rights have no effective access to read, so the builtin groups that hold them stand
+/// in for them.
+pub(crate) async fn viewer_can_create(
+    state: &ServerState,
+    kopid: &KOpId,
+    client_auth_info: &ClientAuthInfo,
+    groups: &[Uuid],
+) -> bool {
+    if !uat_can_rw(client_auth_info) {
+        return false;
+    }
+    let Ok(uat) = client_auth_info.pre_validated_uat() else {
+        return false;
+    };
+    let Ok(entry) = fetch_entry(
+        state,
+        kopid,
+        client_auth_info,
+        uat.uuid.to_string(),
+        EntryClass::Account,
+        &[Attribute::MemberOf],
+    )
+    .await
+    else {
+        return false;
+    };
+    match entry.attrs.get(&Attribute::MemberOf) {
+        Some(ScimValueKanidm::EntryReferences(member_of)) => {
+            member_of.iter().any(|group| groups.contains(&group.uuid))
+        }
+        _ => false,
+    }
+}
+
 pub(crate) fn entry_filter(uuid: Uuid, class: EntryClass) -> Filter<FilterInvalid> {
     filter_all!(f_and!([
         f_eq(Attribute::Uuid, PartialValue::Uuid(uuid)),

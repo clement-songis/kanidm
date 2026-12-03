@@ -8,6 +8,7 @@
     <p>Groups control access to applications and permissions.</p>
 </div>
 
+(% if can_create %)
 <section class="section">
     <div class="section-header"><div><h2>Create a group</h2></div></div>
     <form hx-boost="true"
@@ -20,6 +21,7 @@
         <button class="btn btn-primary" id="add-group-button">Add group</button>
     </form>
 </section>
+(% endif %)
 
 <section class="section">
     <div class="section-header"><div><h2>All groups</h2></div></div>
@@ -33,7 +35,8 @@
             </tr>
         </thead>
         <tbody id="groups">
-        (% for (group, _) in groups %)
+        (% for (group, access) in groups %)
+            (% let can_delete = can_rw && access.delete %)
             (% let group_name = group.name %)
             (% let group_uuid = group.uuid %)
             (% include "admin_group_entry_partial.html" %)

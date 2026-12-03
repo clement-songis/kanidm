@@ -5,8 +5,8 @@ use super::{
         AccountKind, AccountSections, ACCOUNT_SECTION_ATTRIBUTES, POSIX_FIELDS, VALIDITY_FIELDS,
     },
     common::{
-        error_toast, fetch_entry, format_datetime, save_fields, toast_result, AdminEntry,
-        AttrFormPartial, FieldKind, FieldSpec, SavedToast,
+        error_toast, fetch_entry, format_datetime, save_fields, toast_result, uat_can_rw,
+        viewer_can_create, AdminEntry, AttrFormPartial, FieldKind, FieldSpec, SavedToast,
     },
 };
 use crate::https::{
@@ -38,7 +38,7 @@ use kanidm_proto::{
     },
 };
 use kanidmd_lib::{
-    constants::EntryClass,
+    constants::{EntryClass, UUID_IDM_PEOPLE_ADMINS, UUID_IDM_PEOPLE_ON_BOARDING},
     filter::{f_eq, Filter},
     idm::authentication::ClientAuthInfo,
 };
@@ -70,6 +70,8 @@ pub(crate) struct PersonsView {
 #[template(path = "admin/admin_persons_partial.html")]
 struct PersonsPartialView {
     persons: Vec<(ScimPerson, ScimEffectiveAccess)>,
+    can_rw: bool,
+    can_create: bool,
 }
 
 #[derive(Template, WebTemplate)]
@@ -341,6 +343,7 @@ struct PersonEntryResponse {
     person_uuid: Uuid,
     person_name: String,
     person_dname: String,
+    can_delete: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -391,6 +394,7 @@ pub(crate) async fn create_person(
                 person_uuid: uuid,
                 person_name: name,
                 person_dname: display_name,
+                can_delete: true,
             })
             .into_response())
         }
@@ -475,8 +479,18 @@ pub(crate) async fn view_persons_get(
     DomainInfo(domain_info): DomainInfo,
     VerifiedClientInformation(client_auth_info): VerifiedClientInformation,
 ) -> axum::response::Result<Response> {
-    let persons = get_persons_info(state, &kopid, client_auth_info.clone()).await?;
-    let persons_partial = PersonsPartialView { persons };
+    let persons = get_persons_info(state.clone(), &kopid, client_auth_info.clone()).await?;
+    let persons_partial = PersonsPartialView {
+        persons,
+        can_rw: uat_can_rw(&client_auth_info),
+        can_create: viewer_can_create(
+            &state,
+            &kopid,
+            &client_auth_info,
+            &[UUID_IDM_PEOPLE_ADMINS, UUID_IDM_PEOPLE_ON_BOARDING],
+        )
+        .await,
+    };
     let uat: &UserAuthToken = client_auth_info
         .pre_validated_uat()
         .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))?;
