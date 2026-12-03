@@ -5,39 +5,62 @@
 (% block admin_page %)
 <div class="settings-title">
     <h1>OAuth2</h1>
-    <p>Resource servers (applications) that authenticate users through this domain.</p>
+    <p>Clients (applications) that authenticate users through this domain.</p>
 </div>
 
+(% if can_rw %)
 <section class="section">
-    <div class="section-header"><div><h2>Create a resource server</h2></div></div>
-    <form hx-boost="true"
-            hx-post="/ui/api/admin/oauth2/create"
-            hx-target="#oauth2"
-            hx-swap="afterbegin"
-            class="cluster">
-        <input type="text" class="input grow" id="add-oauth2-input" name="name"
-            aria-label="Name of the OAuth2 resource server to add" placeholder="Resource server name" required>
-        <button class="btn btn-primary" id="add-oauth2-button">Add resource server</button>
+    <div class="section-header"><div><h2>Create a client</h2></div></div>
+    <form hx-post="/ui/api/admin/oauth2/create" class="form-grid">
+        <label for="add-oauth2-name">Client ID</label>
+        <input type="text" class="input" id="add-oauth2-name" name="name" required>
+        <label for="add-oauth2-display-name">Display name</label>
+        <input type="text" class="input" id="add-oauth2-display-name" name="display_name" required>
+        <label for="add-oauth2-landing">Landing URL</label>
+        <input type="url" class="input" id="add-oauth2-landing" name="landing" placeholder="https://app.example.com" required>
+        <label for="add-oauth2-type">Type</label>
+        <div>
+            <select class="input" id="add-oauth2-type" name="client_type">
+                <option value="basic">Confidential (client secret)</option>
+                <option value="public">Public (PKCE only)</option>
+            </select>
+            <div class="hint">Public clients, such as single page or mobile apps, can not keep a secret.</div>
+        </div>
+        <span></span>
+        <div><button type="submit" class="btn btn-primary">Add client</button></div>
     </form>
 </section>
+(% endif %)
 
 <section class="section">
-    <div class="section-header"><div><h2>All resource servers</h2></div></div>
+    <div class="section-header"><div><h2>All clients</h2></div></div>
     <div class="table-wrap">
     <table class="table">
         <thead>
             <tr>
-                <th scope="col">Name</th>
-                <th scope="col" class="hide-sm">UUID</th>
+                <th scope="col">Client</th>
+                <th scope="col" class="hide-sm">Landing URL</th>
                 <th scope="col" class="actions"><span class="sr-only">Actions</span></th>
             </tr>
         </thead>
-        <tbody id="oauth2">
-        (% for (rs, _) in resources %)
-            (% let oauth2_uuid = rs.uuid %)
-            (% let oauth2_name = rs.name %)
-            (% let oauth2_display_name = rs.display_name %)
-            (% include "admin_oauth2_entry_partial.html" %)
+        <tbody>
+        (% for rs in resources %)
+            <tr hx-target="this">
+                <td class="row-link">
+                    <a href="/ui/admin/oauth2/(( rs.uuid ))/view" hx-target="#main" class="list-item-title">(( rs.text(Attribute::Name) ))</a>
+                    <div class="list-item-meta">(( rs.text(Attribute::DisplayName) ))</div>
+                </td>
+                <td class="break small hide-sm">(( rs.text_or(Attribute::OAuth2RsOriginLanding, "—") ))</td>
+                <td class="actions">
+                (% if rs.can_delete() %)
+                    <form hx-post="/ui/api/admin/oauth2/(( rs.uuid ))/remove"
+                          hx-swap="delete"
+                          hx-confirm="Are you sure you wish to delete the OAuth2 client &quot;(( rs.text(Attribute::Name) ))&quot;?">
+                        <button class="btn btn-sm btn-danger-outline">Delete</button>
+                    </form>
+                (% endif %)
+                </td>
+            </tr>
         (% endfor %)
         </tbody>
     </table>
