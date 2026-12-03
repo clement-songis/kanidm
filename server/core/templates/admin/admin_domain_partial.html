@@ -1,0 +1,47 @@
+(% extends "admin/admin_partial_base.html" %)
+
+(% block domain_item_extra_classes %)active(% endblock %)
+
+(% block admin_page %)
+<div class="settings-title">
+    <h1>Domain</h1>
+    <p class="mono">(( domain.text(Attribute::DomainName) ))</p>
+</div>
+
+<section class="section">
+    <div class="section-header"><div><h2>Settings</h2></div></div>
+    (( domain_form|safe ))
+</section>
+
+(% if domain.can_read(Attribute::Image) %)
+<section class="section">
+    <div class="section-header"><div>
+        <h2>Image</h2>
+        <p>Replaces the kanidm logo in the navigation bar and on the login page.</p>
+    </div></div>
+    <div class="cluster">
+        (% if domain.has(Attribute::Image) %)
+        <span class="app-tile-icon"><img src="/ui/images/domain" alt=""></span>
+        (% endif %)
+        (% if domain.can_write(Attribute::Image) %)
+        <form hx-post="/ui/api/admin/domain/image" hx-encoding="multipart/form-data" class="cluster grow">
+            <input type="file" class="input grow" name="image" accept="image/png,image/jpeg,image/gif,image/svg+xml,image/webp" required>
+            <button type="submit" class="btn btn-primary">Upload</button>
+        </form>
+        (% if domain.has(Attribute::Image) %)
+        <button type="button" class="btn btn-danger-outline"
+            hx-post="/ui/api/admin/domain/image/remove"
+            hx-confirm="Remove the domain image?">Remove</button>
+        (% endif %)
+        (% endif %)
+    </div>
+</section>
+(% endif %)
+
+(% if !system_form.is_empty() %)
+<section class="section">
+    <div class="section-header"><div><h2>Names and passwords</h2></div></div>
+    (( system_form|safe ))
+</section>
+(% endif %)
+(% endblock %)

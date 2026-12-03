@@ -94,6 +94,16 @@ pub(crate) struct AttrFormPartial {
 }
 
 impl AttrFormPartial {
+    pub(crate) fn empty(id: &'static str) -> Self {
+        AttrFormPartial {
+            id,
+            action: String::new(),
+            fields: Vec::new(),
+            can_rw: false,
+            writable: false,
+        }
+    }
+
     pub(crate) fn is_empty(&self) -> bool {
         self.fields.is_empty()
     }

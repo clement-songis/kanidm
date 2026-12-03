@@ -8,6 +8,7 @@ use axum_htmx::HxRequestGuardLayer;
 pub(crate) mod accounts;
 pub(crate) mod applications;
 pub(crate) mod common;
+pub(crate) mod domain;
 pub(crate) mod groups;
 pub(crate) mod oauth2;
 pub(crate) mod persons;
@@ -35,6 +36,8 @@ pub fn admin_router() -> Router<ServerState> {
             "/application/{uuid}/view",
             get(applications::view_application_get),
         )
+        .route("/domain", get(domain::view_domain_get))
+        .route("/recycle_bin", get(domain::view_recycle_bin_get))
         .route("/oauth2", get(oauth2::view_oauth2_get))
         .route("/oauth2/{uuid}/view", get(oauth2::view_oauth2_client_get));
     let guarded_router = Router::new().layer(HxRequestGuardLayer::new("/ui"));
@@ -118,6 +121,10 @@ pub fn admin_api_router() -> Router<ServerState> {
             "/application/{uuid}/image/remove",
             post(applications::remove_application_image),
         )
+        .route("/domain/attrs/{section}", post(domain::save_domain_attrs))
+        .route("/domain/image", post(domain::set_domain_image))
+        .route("/domain/image/remove", post(domain::remove_domain_image))
+        .route("/recycle_bin/{uuid}/revive", post(domain::revive_recycled))
         .route("/oauth2/create", post(oauth2::create_oauth2))
         .route("/oauth2/{uuid}/remove", post(oauth2::remove_oauth2))
         .route(
