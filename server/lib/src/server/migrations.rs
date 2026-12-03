@@ -229,6 +229,10 @@ impl QueryServer {
             write_txn.migrate_domain_patch_level_9()?;
         }
 
+        if domain_patch_level < PATCH_LEVEL_10 {
+            write_txn.migrate_domain_patch_level_10()?;
+        }
+
         if domain_patch_level < DOMAIN_TGT_PATCH_LEVEL {
             write_txn
                 .internal_modify_uuid(
@@ -535,6 +539,29 @@ impl QueryServerWriteTransaction<'_> {
             .into();
         self.internal_migrate_or_create(acp)
             .inspect_err(|err| error!(?err, "migrate_domain_patch_level_9 -> Error"))?;
+
+        self.reload()
+    }
+
+    pub(crate) fn migrate_domain_patch_level_10(&mut self) -> Result<(), OperationError> {
+        debug_assert!(*self.phase >= ServerPhase::SchemaReady);
+
+        [
+            &migration_data::dl_1_13::BUILTIN_GROUP_SYSTEM_ADMINS_V1,
+            &migration_data::dl_1_13::BUILTIN_GROUP_DOMAIN_ADMINS,
+            &migration_data::dl_1_13::BUILTIN_GROUP_RECYCLE_BIN_ADMINS,
+            &migration_data::dl_1_13::BUILTIN_GROUP_SERVICE_DESK,
+            &migration_data::dl_1_13::BUILTIN_GROUP_SERVICE_ACCOUNT_ADMINS,
+            &migration_data::dl_1_13::BUILTIN_GROUP_ACCOUNT_POLICY_ADMINS,
+            &migration_data::dl_1_13::BUILTIN_GROUP_UNIX_ADMINS,
+            &migration_data::dl_1_13::BUILTIN_GROUP_APPLICATION_ADMINS_DL8,
+        ]
+        .into_iter()
+        .try_for_each(|group| {
+            let entry: EntryInitNew = (*group).clone().try_into()?;
+            self.internal_migrate_or_create(entry)
+        })
+        .inspect_err(|err| error!(?err, "migrate_domain_patch_level_10 -> Error"))?;
 
         self.reload()
     }

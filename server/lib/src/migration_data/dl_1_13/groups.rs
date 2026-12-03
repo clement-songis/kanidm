@@ -92,6 +92,10 @@ pub static BUILTIN_GROUP_SYSTEM_ADMINS_V1: LazyLock<BuiltinGroup> =
         uuid: UUID_SYSTEM_ADMINS,
         entry_managed_by: Some(UUID_SYSTEM_ADMINS),
         members: vec![UUID_ADMIN],
+        extra_attributes: vec![(
+            Attribute::GrantUiHint,
+            Value::UiHint(UiHint::ExperimentalFeatures),
+        )],
         ..Default::default()
     });
 
@@ -110,6 +114,10 @@ pub static BUILTIN_GROUP_SERVICE_DESK: LazyLock<BuiltinGroup> = LazyLock::new(||
     uuid: UUID_IDM_SERVICE_DESK,
     entry_managed_by: Some(UUID_IDM_ADMINS),
     members: Vec::with_capacity(0),
+    extra_attributes: vec![(
+        Attribute::GrantUiHint,
+        Value::UiHint(UiHint::ExperimentalFeatures),
+    )],
     ..Default::default()
 });
 
@@ -123,6 +131,10 @@ pub static BUILTIN_GROUP_RECYCLE_BIN_ADMINS: LazyLock<BuiltinGroup> =
         uuid: UUID_IDM_RECYCLE_BIN_ADMINS,
         entry_managed_by: Some(UUID_SYSTEM_ADMINS),
         members: vec![UUID_SYSTEM_ADMINS],
+        extra_attributes: vec![(
+            Attribute::GrantUiHint,
+            Value::UiHint(UiHint::ExperimentalFeatures),
+        )],
         ..Default::default()
     });
 
@@ -134,6 +146,10 @@ pub static BUILTIN_GROUP_DOMAIN_ADMINS: LazyLock<BuiltinGroup> = LazyLock::new(|
         uuid: UUID_DOMAIN_ADMINS,
         entry_managed_by: Some(UUID_SYSTEM_ADMINS),
         members: vec![UUID_SYSTEM_ADMINS],
+        extra_attributes: vec![(
+            Attribute::GrantUiHint,
+            Value::UiHint(UiHint::ExperimentalFeatures),
+        )],
         ..Default::default()
 }
 });
@@ -215,6 +231,10 @@ pub static BUILTIN_GROUP_SERVICE_ACCOUNT_ADMINS: LazyLock<BuiltinGroup> =
         uuid: UUID_IDM_SERVICE_ACCOUNT_ADMINS,
         entry_managed_by: Some(UUID_IDM_ADMINS),
         members: vec![UUID_IDM_ADMINS],
+        extra_attributes: vec![(
+            Attribute::GrantUiHint,
+            Value::UiHint(UiHint::ExperimentalFeatures),
+        )],
         ..Default::default()
     });
 
@@ -279,6 +299,10 @@ pub static BUILTIN_GROUP_ACCOUNT_POLICY_ADMINS: LazyLock<BuiltinGroup> =
         uuid: UUID_IDM_ACCOUNT_POLICY_ADMINS,
         entry_managed_by: Some(UUID_IDM_ADMINS),
         members: vec![UUID_IDM_ADMINS],
+        extra_attributes: vec![(
+            Attribute::GrantUiHint,
+            Value::UiHint(UiHint::ExperimentalFeatures),
+        )],
         ..Default::default()
     });
 
@@ -289,6 +313,10 @@ pub static BUILTIN_GROUP_UNIX_ADMINS: LazyLock<BuiltinGroup> = LazyLock::new(|| 
     uuid: UUID_IDM_UNIX_ADMINS,
     entry_managed_by: Some(UUID_IDM_ADMINS),
     members: vec![UUID_IDM_ADMINS],
+    extra_attributes: vec![(
+        Attribute::GrantUiHint,
+        Value::UiHint(UiHint::ExperimentalFeatures),
+    )],
     ..Default::default()
 });
 
@@ -517,5 +545,9 @@ pub static BUILTIN_GROUP_APPLICATION_ADMINS_DL8: LazyLock<BuiltinGroup> =
         description: "Builtin Application Administration Group.",
         entry_managed_by: Some(UUID_IDM_ADMINS),
         members: vec![UUID_IDM_ADMINS],
+        extra_attributes: vec![(
+            Attribute::GrantUiHint,
+            Value::UiHint(UiHint::ExperimentalFeatures),
+        )],
         ..Default::default()
     });
