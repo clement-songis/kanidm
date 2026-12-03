@@ -217,6 +217,10 @@ impl QueryServer {
             write_txn.migrate_domain_patch_level_6()?;
         }
 
+        if domain_patch_level < PATCH_LEVEL_7 {
+            write_txn.migrate_domain_patch_level_7()?;
+        }
+
         if domain_patch_level < DOMAIN_TGT_PATCH_LEVEL {
             write_txn
                 .internal_modify_uuid(
@@ -481,6 +485,18 @@ impl QueryServerWriteTransaction<'_> {
             .into();
         self.internal_migrate_or_create(acp)
             .inspect_err(|err| error!(?err, "migrate_domain_patch_level_6 -> Error"))?;
+
+        self.reload()
+    }
+
+    pub(crate) fn migrate_domain_patch_level_7(&mut self) -> Result<(), OperationError> {
+        debug_assert!(*self.phase >= ServerPhase::SchemaReady);
+
+        let acp: EntryInitNew = migration_data::dl_1_13::IDM_ACP_APPLICATION_MANAGE_DL8
+            .clone()
+            .into();
+        self.internal_migrate_or_create(acp)
+            .inspect_err(|err| error!(?err, "migrate_domain_patch_level_7 -> Error"))?;
 
         self.reload()
     }

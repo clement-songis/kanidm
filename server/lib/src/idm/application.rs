@@ -264,6 +264,8 @@ pub struct LdapApplicationSummary {
     /// The application serves a Samba domain, so its passwords may store NT hashes.
     pub samba: bool,
     pub has_image: bool,
+    /// Where the application itself is opened, when its admins set one.
+    pub url: Option<String>,
     pub passwords: Vec<ApplicationPasswordSummary>,
 }
 
@@ -331,6 +333,9 @@ impl IdmServerProxyReadTransaction<'_> {
                     display_name,
                     samba,
                     has_image: entry.get_ava_single_image(Attribute::Image).is_some(),
+                    url: entry
+                        .get_ava_single_url(Attribute::ApplicationUrl)
+                        .map(|url| url.to_string()),
                     passwords: app_passwords,
                 })
             })
