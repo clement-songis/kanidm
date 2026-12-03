@@ -5,6 +5,8 @@ use axum::{
 };
 use axum_htmx::HxRequestGuardLayer;
 
+pub(crate) mod accounts;
+pub(crate) mod common;
 pub(crate) mod groups;
 pub(crate) mod oauth2;
 pub(crate) mod persons;
@@ -28,6 +30,38 @@ pub fn admin_api_router() -> Router<ServerState> {
     let unguarded_router = Router::new()
         .route("/person/create", post(persons::create_person))
         .route("/person/{person_uuid}/remove", post(persons::remove_person))
+        .route(
+            "/person/{person_uuid}/attrs/{section}",
+            post(persons::save_person_attrs),
+        )
+        .route(
+            "/person/{person_uuid}/reset_token",
+            post(persons::create_reset_token),
+        )
+        .route(
+            "/person/{person_uuid}/reset_token/send",
+            post(persons::send_reset_token),
+        )
+        .route(
+            "/person/{person_uuid}/softlock_reset",
+            post(persons::reset_softlock),
+        )
+        .route(
+            "/account/{kind}/{uuid}/posix_enable",
+            post(accounts::posix_enable),
+        )
+        .route(
+            "/account/{kind}/{uuid}/ssh_key/add",
+            post(accounts::ssh_key_add),
+        )
+        .route(
+            "/account/{kind}/{uuid}/ssh_key/remove",
+            post(accounts::ssh_key_remove),
+        )
+        .route(
+            "/account/{kind}/{uuid}/session/{session_id}/destroy",
+            post(accounts::session_destroy),
+        )
         .route("/group/create", post(groups::create_group))
         .route("/group/{group_uuid}", post(groups::edit_group))
         .route("/group/{group_uuid}/remove", post(groups::remove_group))

@@ -1,0 +1,108 @@
+<section class="section">
+    <div class="section-header"><div>
+        <h2>POSIX</h2>
+        <p>Lets the account log in to UNIX-like systems through kanidm-unixd.</p>
+    </div></div>
+    (% if is_posix %)
+    (( posix_form|safe ))
+    (% else if can_enable_posix && can_rw %)
+    <form hx-post="/ui/api/admin/account/(( kind.path() ))/(( uuid ))/posix_enable" class="cluster">
+        <input type="number" min="0" class="input grow" name="gidnumber"
+            aria-label="GID number" placeholder="GID number (generated when empty)">
+        <button type="submit" class="btn btn-primary">Enable POSIX</button>
+    </form>
+    (% else if can_enable_posix %)
+    <div class="cluster">
+        <span class="muted grow">POSIX is not enabled.</span>
+        <a href="/ui/unlock" class="btn">Unlock to edit</a>
+    </div>
+    (% else %)
+    <div class="list-empty">POSIX is not enabled.</div>
+    (% endif %)
+</section>
+
+(% if show_ssh %)
+<section class="section">
+    <div class="section-header"><div><h2>SSH public keys</h2></div></div>
+    <div class="stack">
+    (% if ssh_keys.is_empty() %)
+    <div class="list-empty">There are no SSH keys on this account.</div>
+    (% else %)
+    <ul class="list">
+        (% for key in ssh_keys %)
+        <li class="list-item">
+            <div class="grow break">
+                <div class="list-item-title">(( key.label )) <span class="badge">(( key.key_type ))</span></div>
+                <div class="ssh-key-fingerprint">SHA256:(( key.fingerprint ))</div>
+                (% if let Some(comment) = key.comment %)
+                <div class="ssh-key-comment">(( comment ))</div>
+                (% endif %)
+            </div>
+            (% if can_remove_ssh %)
+            <form hx-post="/ui/api/admin/account/(( kind.path() ))/(( uuid ))/ssh_key/remove"
+                  hx-confirm="Remove the SSH key &quot;(( key.label ))&quot;?">
+                <input type="hidden" name="label" value="(( key.label ))">
+                <button type="submit" class="btn btn-sm btn-danger-outline">Remove</button>
+            </form>
+            (% endif %)
+        </li>
+        (% endfor %)
+    </ul>
+    (% endif %)
+    (% if can_add_ssh %)
+    <form hx-post="/ui/api/admin/account/(( kind.path() ))/(( uuid ))/ssh_key/add" class="stack-sm">
+        <input type="text" class="input" name="label" aria-label="Key label" placeholder="Label" required>
+        <textarea class="input mono" name="key" rows="2" aria-label="Public key"
+            placeholder="ssh-ed25519 AAAA… user@host" required></textarea>
+        <div><button type="submit" class="btn btn-primary">Add SSH key</button></div>
+    </form>
+    (% else if !can_rw %)
+    <div><a href="/ui/unlock" class="btn">Unlock to edit</a></div>
+    (% endif %)
+    </div>
+</section>
+(% endif %)
+
+(% if show_sessions %)
+<section class="section">
+    <div class="section-header"><div>
+        <h2>Sessions</h2>
+        <p>Signed-in sessions of this account. Destroying one signs it out.</p>
+    </div></div>
+    (% if sessions.is_empty() %)
+    <div class="list-empty">This account has no session.</div>
+    (% else %)
+    <div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">Method</th>
+                <th scope="col">Issued</th>
+                <th scope="col">Expires</th>
+                <th scope="col" class="hide-sm">Scope</th>
+                <th scope="col" class="actions"><span class="sr-only">Actions</span></th>
+            </tr>
+        </thead>
+        <tbody>
+        (% for session in sessions %)
+            <tr>
+                <td>(( session.label ))(% if session.revoked %) <span class="badge badge-warning">revoked</span>(% endif %)</td>
+                <td class="small mono">(( session.issued_at ))</td>
+                <td class="small mono">(( session.expires ))</td>
+                <td class="small hide-sm">(( session.scope ))</td>
+                <td class="actions">
+                (% if can_destroy_sessions && !session.revoked %)
+                    <form hx-post="/ui/api/admin/account/(( kind.path() ))/(( uuid ))/session/(( session.id ))/destroy"
+                          hx-confirm="Sign this session out?">
+                        <button type="submit" class="btn btn-sm btn-danger-outline">Destroy</button>
+                    </form>
+                (% endif %)
+                </td>
+            </tr>
+        (% endfor %)
+        </tbody>
+    </table>
+    </div>
+    (% endif %)
+</section>
+(% endif %)

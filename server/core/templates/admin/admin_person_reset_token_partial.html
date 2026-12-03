@@ -1,0 +1,11 @@
+(% if let Some(url) = url %)
+<div class="stack-sm">
+    <div class="secret-box">
+        <code id="reset-token-url" class="break">(( url ))</code>
+        <button type="button" class="btn btn-sm" data-copy-target="reset-token-url"><span data-copy-label>Copy</span></button>
+    </div>
+    <div class="hint">Shown once. Valid until (( expires )).</div>
+</div>
+(% else if let Some(sent_to) = sent_to %)
+<div class="alert alert-success">A reset link was sent to (( sent_to )).</div>
+(% endif %)
