@@ -1,0 +1,60 @@
+(% extends "admin/admin_partial_base.html" %)
+
+(% block applications_item_extra_classes %)active(% endblock %)
+
+(% block admin_page %)
+<div class="settings-title">
+    <h1>LDAP applications</h1>
+    <p>Applications that authenticate users over LDAP with per-application passwords.</p>
+</div>
+
+(% if can_rw %)
+<section class="section">
+    <div class="section-header"><div><h2>Create an application</h2></div></div>
+    <form hx-post="/ui/api/admin/application/create" class="cluster">
+        <input type="text" class="input grow" name="name"
+            aria-label="Name of the application" placeholder="Name" required>
+        <input type="text" class="input grow" name="display_name"
+            aria-label="Display name of the application" placeholder="Display name" required>
+        <input type="text" class="input grow" name="linked_group"
+            aria-label="Group allowed to use the application" placeholder="Linked group" required>
+        <button type="submit" class="btn btn-primary">Add application</button>
+    </form>
+</section>
+(% endif %)
+
+<section class="section">
+    <div class="section-header"><div><h2>All applications</h2></div></div>
+    <div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">Application</th>
+                <th scope="col">Linked group</th>
+                <th scope="col" class="actions"><span class="sr-only">Actions</span></th>
+            </tr>
+        </thead>
+        <tbody>
+        (% for app in applications %)
+            <tr hx-target="this">
+                <td class="row-link">
+                    <a href="/ui/admin/application/(( app.uuid ))/view" hx-target="#main" class="list-item-title">(( app.text(Attribute::Name) ))</a>
+                    <div class="list-item-meta">(( app.text(Attribute::DisplayName) ))</div>
+                </td>
+                <td class="break">(( app.text_or(Attribute::LinkedGroup, "—") ))</td>
+                <td class="actions">
+                (% if app.can_delete() %)
+                    <form hx-post="/ui/api/admin/application/(( app.uuid ))/remove"
+                          hx-swap="delete"
+                          hx-confirm="Delete the application &quot;(( app.text(Attribute::Name) ))&quot;? Its users lose their application passwords.">
+                        <button class="btn btn-sm btn-danger-outline">Delete</button>
+                    </form>
+                (% endif %)
+                </td>
+            </tr>
+        (% endfor %)
+        </tbody>
+    </table>
+    </div>
+</section>
+(% endblock %)
