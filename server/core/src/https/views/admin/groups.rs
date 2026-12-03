@@ -1,13 +1,14 @@
 #![allow(clippy::result_large_err)]
 
+use super::common::{
+    error_toast, fetch_entry, rerender, save_fields, toast_result, AdminEntry, AttrFormPartial,
+    FieldKind, FieldSpec, SavedToast,
+};
 use crate::https::{
     errors::WebError,
-    extractors::{DomainInfo, VerifiedClientInformation},
+    extractors::{DomainInfo, DomainInfoRead, VerifiedClientInformation},
     middleware::KOpId,
-    views::{
-        errors::HtmxError, navbar::NavbarCtx, reauth::uat_privileges_active, ErrorToastPartial,
-        Urls,
-    },
+    views::{errors::HtmxError, navbar::NavbarCtx, ErrorToastPartial, Urls},
     ServerState,
 };
 use askama::Template;
@@ -24,12 +25,14 @@ use kanidm_proto::{
     attribute::Attribute,
     internal::{OperationError, SchemaError, UserAuthToken},
     scim_v1::{
-        client::{ScimEntryPostGeneric, ScimEntryPutKanidm},
+        client::ScimEntryPostGeneric,
         server::{
-            ScimEffectiveAccess, ScimEntryKanidm, ScimGroup, ScimListResponse, ScimValueKanidm,
+            ScimEffectiveAccess, ScimEntryKanidm, ScimGroup, ScimListResponse, ScimReference,
+            ScimValueKanidm,
         },
         JsonValue, ScimEntryGetQuery, ScimFilter,
     },
+    v1::GroupUnixExtend,
 };
 use kanidmd_lib::{
     constants::EntryClass,
@@ -69,13 +72,109 @@ struct GroupView {
     title: String,
 }
 
+const GROUP_VIEW_ATTRIBUTES: [Attribute; 17] = [
+    Attribute::Uuid,
+    Attribute::Name,
+    Attribute::Spn,
+    Attribute::Description,
+    Attribute::Mail,
+    Attribute::EntryManagedBy,
+    Attribute::Member,
+    Attribute::GidNumber,
+    Attribute::AuthSessionExpiry,
+    Attribute::PrivilegeExpiry,
+    Attribute::CredentialTypeMinimum,
+    Attribute::AuthPasswordMinimumLength,
+    Attribute::WebauthnAttestationCaList,
+    Attribute::LimitSearchMaxResults,
+    Attribute::LimitSearchMaxFilterTest,
+    Attribute::AllowPrimaryCredFallback,
+    Attribute::Class,
+];
+
+const GROUP_DETAIL_FIELDS: [FieldSpec; 4] = [
+    FieldSpec::new(Attribute::Name, "Name", FieldKind::Text, ""),
+    FieldSpec::new(Attribute::Description, "Description", FieldKind::Text, ""),
+    FieldSpec::new(
+        Attribute::Mail,
+        "Email addresses",
+        FieldKind::Multi,
+        "One per line; the first one is the primary address.",
+    ),
+    FieldSpec::new(
+        Attribute::EntryManagedBy,
+        "Managed by",
+        FieldKind::Text,
+        "Name of the group or account allowed to manage this group.",
+    ),
+];
+
+const GROUP_POSIX_FIELDS: [FieldSpec; 1] = [FieldSpec::new(
+    Attribute::GidNumber,
+    "GID number",
+    FieldKind::Number,
+    "",
+)];
+
+const GROUP_POLICY_FIELDS: [FieldSpec; 8] = [
+    FieldSpec::new(
+        Attribute::AuthSessionExpiry,
+        "Session expiry",
+        FieldKind::Number,
+        "Maximum session length, in seconds.",
+    ),
+    FieldSpec::new(
+        Attribute::PrivilegeExpiry,
+        "Privilege expiry",
+        FieldKind::Number,
+        "How long privileges stay elevated after re-authenticating, in seconds.",
+    ),
+    FieldSpec::new(
+        Attribute::CredentialTypeMinimum,
+        "Credential type minimum",
+        FieldKind::Text,
+        "Weakest credential members may authenticate with: any, mfa, passkey or attested_passkey.",
+    ),
+    FieldSpec::new(
+        Attribute::AuthPasswordMinimumLength,
+        "Password minimum length",
+        FieldKind::Number,
+        "",
+    ),
+    FieldSpec::new(
+        Attribute::WebauthnAttestationCaList,
+        "WebAuthn attestation CAs",
+        FieldKind::WriteOnly,
+        "Paste a list made with fido-mds-tool to only accept those passkeys; empty keeps the current list.",
+    ),
+    FieldSpec::new(
+        Attribute::LimitSearchMaxResults,
+        "Search result limit",
+        FieldKind::Number,
+        "Maximum number of entries a search may return.",
+    ),
+    FieldSpec::new(
+        Attribute::LimitSearchMaxFilterTest,
+        "Search filter test limit",
+        FieldKind::Number,
+        "Maximum number of entries examined by a partially indexed search.",
+    ),
+    FieldSpec::new(
+        Attribute::AllowPrimaryCredFallback,
+        "Primary credential fallback",
+        FieldKind::Bool,
+        "Whether the primary password may be used to log in when no POSIX password is set.",
+    ),
+];
+
 #[derive(Template, WebTemplate)]
 #[template(path = "admin/admin_group_view_partial.html")]
 struct GroupViewPartial {
-    group: ScimGroup,
-    can_rw: bool,
-    can_modify_any_attr: bool,
-    scim_effective_access: ScimEffectiveAccess,
+    entry: AdminEntry,
+    members: Vec<ScimReference>,
+    details_form: AttrFormPartial,
+    posix_form: AttrFormPartial,
+    policy_form: AttrFormPartial,
 }
 
 #[derive(Template, WebTemplate)]
@@ -92,9 +191,45 @@ struct GroupMemberEntryResponse {
     can_edit_member: bool,
 }
 
-#[derive(Template, WebTemplate)]
-#[template(path = "admin/saved_toast.html")]
-struct SavedToast {}
+async fn group_partial(
+    state: &ServerState,
+    kopid: &KOpId,
+    client_auth_info: &ClientAuthInfo,
+    uuid: Uuid,
+) -> Result<GroupViewPartial, OperationError> {
+    let entry = fetch_entry(
+        state,
+        kopid,
+        client_auth_info,
+        uuid.to_string(),
+        EntryClass::Group,
+        &GROUP_VIEW_ATTRIBUTES,
+    )
+    .await?;
+    let members = match entry.attrs.get(&Attribute::Member) {
+        Some(ScimValueKanidm::EntryReferences(members)) => members.clone(),
+        _ => Vec::new(),
+    };
+    Ok(GroupViewPartial {
+        details_form: entry.form(
+            "group-details",
+            format!("/ui/api/admin/group/{uuid}/attrs/details"),
+            &GROUP_DETAIL_FIELDS,
+        ),
+        posix_form: entry.form(
+            "group-posix",
+            format!("/ui/api/admin/group/{uuid}/attrs/posix"),
+            &GROUP_POSIX_FIELDS,
+        ),
+        policy_form: entry.form(
+            "group-policy",
+            format!("/ui/api/admin/group/{uuid}/attrs/policy"),
+            &GROUP_POLICY_FIELDS,
+        ),
+        members,
+        entry,
+    })
+}
 
 pub(crate) async fn view_group_view_get(
     State(state): State<ServerState>,
@@ -104,40 +239,141 @@ pub(crate) async fn view_group_view_get(
     Path(uuid): Path<Uuid>,
     DomainInfo(domain_info): DomainInfo,
 ) -> axum::response::Result<Response> {
-    let (group, scim_effective_access) =
-        get_group_info(uuid, state.clone(), &kopid, client_auth_info.clone()).await?;
+    let group_partial = group_partial(&state, &kopid, &client_auth_info, uuid)
+        .await
+        .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))?;
 
     let uat: &UserAuthToken = client_auth_info
         .pre_validated_uat()
         .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))?;
 
-    let can_rw = uat_privileges_active(uat);
-    let can_modify_any_attr = scim_effective_access
-        .modify_present
-        .check_any(&std::collections::BTreeSet::from(GROUP_ATTRIBUTES));
-
-    let group_partial = GroupViewPartial {
-        group: group.clone(),
-        can_rw,
-        can_modify_any_attr,
-        scim_effective_access,
-    };
-
-    let path_string = format!("/ui/admin/group/{uuid}/view");
-    let push_url = HxPushUrl(path_string);
+    let push_url = HxPushUrl(format!("/ui/admin/group/{uuid}/view"));
     Ok(if is_htmx {
         (push_url, group_partial).into_response()
     } else {
+        let title = format!("Group - {}", group_partial.entry.text(Attribute::Name));
         (
             push_url,
             GroupView {
                 partial: group_partial,
                 navbar_ctx: NavbarCtx::new(domain_info, &uat.ui_hints),
-                title: format!("Group - {}", group.name),
+                title,
             },
         )
             .into_response()
     })
+}
+
+pub(crate) async fn save_group_attrs(
+    State(state): State<ServerState>,
+    Extension(kopid): Extension<KOpId>,
+    DomainInfo(domain_info): DomainInfo,
+    VerifiedClientInformation(client_auth_info): VerifiedClientInformation,
+    Path((uuid, section)): Path<(Uuid, String)>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
+    let (class, specs): (EntryClass, &[FieldSpec]) = match section.as_str() {
+        "details" => (EntryClass::Group, &GROUP_DETAIL_FIELDS),
+        "posix" => (EntryClass::PosixGroup, &GROUP_POSIX_FIELDS),
+        "policy" => (EntryClass::AccountPolicy, &GROUP_POLICY_FIELDS),
+        _ => return error_toast(&kopid, &domain_info, OperationError::InvalidRequestState),
+    };
+    let result = save_fields(&state, &kopid, &client_auth_info, uuid, class, specs, &form).await;
+    toast_result(&kopid, &domain_info, result)
+}
+
+async fn then_render_group(
+    result: Result<(), OperationError>,
+    state: &ServerState,
+    kopid: &KOpId,
+    client_auth_info: &ClientAuthInfo,
+    domain_info: &DomainInfoRead,
+    uuid: Uuid,
+) -> Response {
+    let rendered = match result {
+        Ok(()) => group_partial(state, kopid, client_auth_info, uuid).await,
+        Err(err) => Err(err),
+    };
+    match rendered {
+        Ok(partial) => rerender(partial),
+        Err(err) => error_toast(kopid, domain_info, err),
+    }
+}
+
+#[derive(Deserialize)]
+pub(crate) struct PosixEnableForm {
+    gidnumber: Option<String>,
+}
+
+pub(crate) async fn enable_group_posix(
+    State(state): State<ServerState>,
+    Extension(kopid): Extension<KOpId>,
+    DomainInfo(domain_info): DomainInfo,
+    VerifiedClientInformation(client_auth_info): VerifiedClientInformation,
+    Path(uuid): Path<Uuid>,
+    Form(form): Form<PosixEnableForm>,
+) -> Response {
+    let Ok(gidnumber) = form
+        .gidnumber
+        .as_deref()
+        .map(str::trim)
+        .filter(|gid| !gid.is_empty())
+        .map(str::parse::<u32>)
+        .transpose()
+    else {
+        return error_toast(
+            &kopid,
+            &domain_info,
+            OperationError::InvalidAttribute(Attribute::GidNumber.to_string()),
+        );
+    };
+    let result = state
+        .qe_w_ref
+        .handle_idmgroupunixextend(
+            client_auth_info.clone(),
+            uuid.to_string(),
+            GroupUnixExtend { gidnumber },
+            kopid.eventid,
+        )
+        .await;
+    then_render_group(
+        result,
+        &state,
+        &kopid,
+        &client_auth_info,
+        &domain_info,
+        uuid,
+    )
+    .await
+}
+
+pub(crate) async fn enable_group_policy(
+    State(state): State<ServerState>,
+    Extension(kopid): Extension<KOpId>,
+    DomainInfo(domain_info): DomainInfo,
+    VerifiedClientInformation(client_auth_info): VerifiedClientInformation,
+    Path(uuid): Path<Uuid>,
+) -> Response {
+    let result = state
+        .qe_w_ref
+        .handle_appendattribute(
+            client_auth_info.clone(),
+            uuid.to_string(),
+            Attribute::Class.to_string(),
+            vec![EntryClass::AccountPolicy.to_string()],
+            filter_all!(f_eq(Attribute::Class, EntryClass::Group.into())),
+            kopid.eventid,
+        )
+        .await;
+    then_render_group(
+        result,
+        &state,
+        &kopid,
+        &client_auth_info,
+        &domain_info,
+        uuid,
+    )
+    .await
 }
 
 pub(crate) async fn view_groups_get(
@@ -167,34 +403,6 @@ pub(crate) async fn view_groups_get(
         )
             .into_response()
     })
-}
-
-pub async fn get_group_info(
-    uuid: Uuid,
-    state: ServerState,
-    kopid: &KOpId,
-    client_auth_info: ClientAuthInfo,
-) -> Result<(ScimGroup, ScimEffectiveAccess), WebError> {
-    let scim_entry: ScimEntryKanidm = state
-        .qe_r_ref
-        .scim_entry_id_get(
-            client_auth_info.clone(),
-            kopid.eventid,
-            uuid.to_string(),
-            EntryClass::Group,
-            ScimEntryGetQuery {
-                attributes: Some(Vec::from(GROUP_ATTRIBUTES)),
-                ext_access_check: true,
-                ..Default::default()
-            },
-        )
-        .await?;
-
-    if let Some(groupinfo_info) = scimentry_into_groupinfo(scim_entry) {
-        Ok(groupinfo_info)
-    } else {
-        Err(WebError::from(OperationError::InvalidState))
-    }
 }
 
 async fn get_groups_info(
@@ -227,58 +435,6 @@ async fn get_groups_info(
         .collect();
 
     Ok(groups)
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub(crate) struct SaveGroupForm {
-    #[serde(rename = "name")]
-    account_name: String,
-    description: Option<String>,
-}
-
-pub(crate) async fn edit_group(
-    State(state): State<ServerState>,
-    Extension(kopid): Extension<KOpId>,
-    DomainInfo(domain_info): DomainInfo,
-    VerifiedClientInformation(client_auth_info): VerifiedClientInformation,
-    Path(group_uuid): Path<Uuid>,
-    // Form must be the last parameter because it consumes the request body
-    Form(query): Form<SaveGroupForm>,
-) -> axum::response::Result<Response> {
-    let mut attrs = BTreeMap::new();
-    attrs.insert(
-        Attribute::Name,
-        Some(ScimValueKanidm::String(query.account_name)),
-    );
-
-    let (group_info, _) =
-        get_group_info(group_uuid, state.clone(), &kopid, client_auth_info.clone()).await?;
-
-    // query.description can't be Some("") since axum deserializes "" to None.
-    // Also meaning that I can't check if someone wants to unset a field or couldn't set the field.
-    // Thus, I check if there's a difference below to make up for this.
-    if group_info.description != query.description {
-        attrs.insert(
-            Attribute::Description,
-            query.description.map(ScimValueKanidm::String),
-        );
-    }
-
-    let generic = ScimEntryPutKanidm {
-        id: group_uuid,
-        attrs,
-    }
-    .try_into()
-    .map_err(|_| HtmxError::new(&kopid, OperationError::Backend, domain_info.clone()))?;
-
-    state
-        .qe_w_ref
-        .handle_scim_entry_put(client_auth_info.clone(), kopid.eventid, generic)
-        .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))
-        .await?;
-
-    // return floating notification: saved/failed
-    Ok((SavedToast {}).into_response())
 }
 
 #[derive(Template, WebTemplate)]
@@ -356,10 +512,11 @@ pub(crate) async fn create_group(
 pub(crate) async fn remove_group(
     State(state): State<ServerState>,
     Extension(kopid): Extension<KOpId>,
+    DomainInfo(domain_info): DomainInfo,
     Path(group_id): Path<String>,
     VerifiedClientInformation(client_auth_info): VerifiedClientInformation,
-) -> axum::response::Result<Response> {
-    let _operation_result = state
+) -> Response {
+    let result = state
         .qe_w_ref
         .scim_entry_id_delete(
             client_auth_info.clone(),
@@ -368,7 +525,10 @@ pub(crate) async fn remove_group(
             EntryClass::Group,
         )
         .await;
-    Ok((SavedToast {}).into_response())
+    match result {
+        Ok(()) => (SavedToast {}).into_response(),
+        Err(err) => error_toast(&kopid, &domain_info, err),
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

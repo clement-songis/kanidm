@@ -40,6 +40,8 @@ pub(crate) enum FieldKind {
     Text,
     /// One value per line.
     Multi,
+    /// Unset, true or false: an absent boolean often has its own default.
+    Bool,
     DateTime,
     Number,
     /// The stored value can not be shown back, so an empty input keeps it.
