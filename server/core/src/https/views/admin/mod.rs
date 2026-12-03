@@ -29,7 +29,8 @@ pub fn admin_router() -> Router<ServerState> {
             "/service_account/{uuid}/view",
             get(service_accounts::view_service_account_get),
         )
-        .route("/oauth2", get(oauth2::view_oauth2_get));
+        .route("/oauth2", get(oauth2::view_oauth2_get))
+        .route("/oauth2/{uuid}/view", get(oauth2::view_oauth2_client_get));
     let guarded_router = Router::new().layer(HxRequestGuardLayer::new("/ui"));
 
     Router::new().merge(unguarded_router).merge(guarded_router)
@@ -90,6 +91,45 @@ pub fn admin_api_router() -> Router<ServerState> {
         .route(
             "/service_account/{uuid}/api_token/{token_id}/destroy",
             post(service_accounts::destroy_api_token),
+        )
+        .route("/oauth2/create", post(oauth2::create_oauth2))
+        .route("/oauth2/{uuid}/remove", post(oauth2::remove_oauth2))
+        .route(
+            "/oauth2/{uuid}/attrs/{section}",
+            post(oauth2::save_oauth2_attrs),
+        )
+        .route("/oauth2/{uuid}/image", post(oauth2::set_oauth2_image))
+        .route(
+            "/oauth2/{uuid}/image/remove",
+            post(oauth2::remove_oauth2_image),
+        )
+        .route(
+            "/oauth2/{uuid}/basic_secret",
+            post(oauth2::show_basic_secret),
+        )
+        .route(
+            "/oauth2/{uuid}/basic_secret/reset",
+            post(oauth2::reset_basic_secret),
+        )
+        .route(
+            "/oauth2/{uuid}/scope_maps/{kind}/update",
+            post(oauth2::update_scope_map),
+        )
+        .route(
+            "/oauth2/{uuid}/scope_maps/{kind}/delete",
+            post(oauth2::delete_scope_map),
+        )
+        .route(
+            "/oauth2/{uuid}/claim_map/update",
+            post(oauth2::update_claim_map),
+        )
+        .route(
+            "/oauth2/{uuid}/claim_map/join",
+            post(oauth2::update_claim_join),
+        )
+        .route(
+            "/oauth2/{uuid}/claim_map/delete",
+            post(oauth2::delete_claim_map),
         )
         .route("/group/create", post(groups::create_group))
         .route(

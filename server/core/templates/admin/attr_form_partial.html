@@ -21,6 +21,8 @@
             </select>
             (% when FieldKind::Number %)
             <input class="input" type="number" min="0" id="(( id ))-(( field.name ))" name="(( field.name ))" value="(( field.value ))">
+            (% when FieldKind::Url %)
+            <input class="input" type="url" id="(( id ))-(( field.name ))" name="(( field.name ))" value="(( field.value ))">
             (% when FieldKind::DateTime %)
             <input class="input mono" type="text" id="(( id ))-(( field.name ))" name="(( field.name ))" value="(( field.value ))"
                 placeholder="2030-01-31T23:59:59Z">

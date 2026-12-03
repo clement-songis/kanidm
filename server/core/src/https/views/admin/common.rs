@@ -5,6 +5,7 @@
 use crate::https::{
     extractors::DomainInfoRead,
     middleware::KOpId,
+    v1_oauth2::image_from_multipart,
     views::{errors::HtmxError, reauth::uat_privileges_active, ErrorToastPartial},
     ServerState,
 };
@@ -44,10 +45,12 @@ pub(crate) enum FieldKind {
     Bool,
     DateTime,
     Number,
+    Url,
     /// The stored value can not be shown back, so an empty input keeps it.
     WriteOnly,
 }
 
+#[derive(Clone)]
 pub(crate) struct FieldSpec {
     pub attr: Attribute,
     pub label: &'static str,
@@ -133,6 +136,10 @@ impl AdminEntry {
         } else {
             text
         }
+    }
+
+    pub(crate) fn has(&self, attr: Attribute) -> bool {
+        self.attrs.contains_key(&attr)
     }
 
     pub(crate) fn has_class(&self, class: EntryClass) -> bool {
@@ -393,6 +400,38 @@ pub(crate) async fn save_fields(
             kopid.eventid,
         )
         .await
+}
+
+/// Sets the image of the entries matched by `filter` from a multipart form, or removes it
+/// when `multipart` is `None`.
+pub(crate) async fn update_image(
+    state: &ServerState,
+    kopid: &KOpId,
+    domain_info: &DomainInfoRead,
+    client_auth_info: ClientAuthInfo,
+    filter: Filter<FilterInvalid>,
+    multipart: Option<axum::extract::Multipart>,
+) -> Response {
+    let image = match multipart {
+        Some(multipart) => match image_from_multipart(multipart).await {
+            Ok(Some(image)) => Some(image),
+            Ok(None) | Err(_) => {
+                return error_toast(
+                    kopid,
+                    domain_info,
+                    OperationError::InvalidAttribute(
+                        "Upload a PNG, JPEG, GIF, SVG or WebP image.".to_string(),
+                    ),
+                )
+            }
+        },
+        None => None,
+    };
+    let result = state
+        .qe_w_ref
+        .handle_image_update(client_auth_info, filter, image)
+        .await;
+    toast_result(kopid, domain_info, result)
 }
 
 /// An error shown as a toast, leaving the page as it is. Errors that end the session still
