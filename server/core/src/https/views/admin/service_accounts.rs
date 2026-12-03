@@ -85,7 +85,7 @@ struct ServiceAccountsView {
 #[template(path = "admin/admin_service_accounts_partial.html")]
 struct ServiceAccountsPartial {
     accounts: Vec<AdminEntry>,
-    can_rw: bool,
+    can_create: bool,
 }
 
 async fn service_accounts_partial(
@@ -107,7 +107,13 @@ async fn service_accounts_partial(
     .collect();
     Ok(ServiceAccountsPartial {
         accounts,
-        can_rw: super::common::uat_can_rw(client_auth_info),
+        can_create: super::common::viewer_can_create(
+            state,
+            kopid,
+            client_auth_info,
+            &[kanidmd_lib::constants::UUID_IDM_SERVICE_ACCOUNT_ADMINS],
+        )
+        .await,
     })
 }
 

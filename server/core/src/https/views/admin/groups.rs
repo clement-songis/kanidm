@@ -1,8 +1,8 @@
 #![allow(clippy::result_large_err)]
 
 use super::common::{
-    error_toast, fetch_entry, rerender, save_fields, toast_result, AdminEntry, AttrFormPartial,
-    FieldKind, FieldSpec, SavedToast,
+    error_toast, fetch_entry, rerender, save_fields, toast_result, uat_can_rw, viewer_can_create,
+    AdminEntry, AttrFormPartial, FieldKind, FieldSpec, SavedToast,
 };
 use crate::https::{
     errors::WebError,
@@ -35,7 +35,7 @@ use kanidm_proto::{
     v1::GroupUnixExtend,
 };
 use kanidmd_lib::{
-    constants::EntryClass,
+    constants::{EntryClass, UUID_IDM_GROUP_ADMINS},
     filter::{f_eq, Filter},
     idm::authentication::ClientAuthInfo,
 };
@@ -62,6 +62,8 @@ pub(crate) struct GroupsView {
 #[template(path = "admin/admin_groups_partial.html")]
 struct GroupsPartialView {
     groups: Vec<(ScimGroup, ScimEffectiveAccess)>,
+    can_rw: bool,
+    can_create: bool,
 }
 
 #[derive(Template, WebTemplate)]
@@ -383,8 +385,13 @@ pub(crate) async fn view_groups_get(
     DomainInfo(domain_info): DomainInfo,
     VerifiedClientInformation(client_auth_info): VerifiedClientInformation,
 ) -> axum::response::Result<Response> {
-    let groups = get_groups_info(state, &kopid, client_auth_info.clone()).await?;
-    let groups_partial = GroupsPartialView { groups };
+    let groups = get_groups_info(state.clone(), &kopid, client_auth_info.clone()).await?;
+    let groups_partial = GroupsPartialView {
+        groups,
+        can_rw: uat_can_rw(&client_auth_info),
+        can_create: viewer_can_create(&state, &kopid, &client_auth_info, &[UUID_IDM_GROUP_ADMINS])
+            .await,
+    };
     let uat: &UserAuthToken = client_auth_info
         .pre_validated_uat()
         .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))?;
@@ -442,6 +449,7 @@ async fn get_groups_info(
 struct GroupEntryResponse {
     group_uuid: Uuid,
     group_name: String,
+    can_delete: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -482,6 +490,7 @@ pub(crate) async fn create_group(
             Ok((GroupEntryResponse {
                 group_uuid: scim_entry.header.id,
                 group_name: name,
+                can_delete: true,
             })
             .into_response())
         }

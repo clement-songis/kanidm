@@ -112,7 +112,7 @@ const OAUTH2_VIEW_ATTRIBUTES: [Attribute; 6] = [
 #[template(path = "admin/admin_oauth2_view_partial.html")]
 struct OauthViewPartial {
     resources: Vec<AdminEntry>,
-    can_rw: bool,
+    can_create: bool,
 }
 
 #[derive(Template, WebTemplate)]
@@ -137,7 +137,13 @@ async fn oauth2_list_partial(
             &OAUTH2_LIST_ATTRIBUTES,
         )
         .await?,
-        can_rw: super::common::uat_can_rw(client_auth_info),
+        can_create: super::common::viewer_can_create(
+            state,
+            kopid,
+            client_auth_info,
+            &[kanidmd_lib::constants::UUID_IDM_OAUTH2_ADMINS],
+        )
+        .await,
     })
 }
 

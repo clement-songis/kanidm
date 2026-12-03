@@ -8,6 +8,7 @@
     <p>People with an account in this domain.</p>
 </div>
 
+(% if can_create %)
 <section class="section">
     <div class="section-header"><div><h2>Create a person</h2></div></div>
     <form hx-boost="true"
@@ -22,6 +23,7 @@
         <button class="btn btn-primary" id="add-person-button">Add person</button>
     </form>
 </section>
+(% endif %)
 
 <section class="section">
     <div class="section-header"><div><h2>All persons</h2></div></div>
@@ -36,7 +38,8 @@
             </tr>
         </thead>
         <tbody id="persons">
-        (% for (person, _) in persons %)
+        (% for (person, access) in persons %)
+            (% let can_delete = can_rw && access.delete %)
             (% let person_name = person.name.clone() %)
             (% let person_dname = person.displayname.clone() %)
             (% let person_mail = person.get_primary_mail().clone() %)
