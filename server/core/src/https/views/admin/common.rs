@@ -17,7 +17,7 @@ use kanidm_proto::{
     internal::OperationError,
     scim_v1::{
         server::{ScimEffectiveAccess, ScimEntryKanidm, ScimValueKanidm},
-        ScimEntryGetQuery,
+        ScimEntryGetQuery, ScimFilter,
     },
     v1::Entry as ProtoEntry,
 };
@@ -126,6 +126,15 @@ impl AdminEntry {
         self.values(&attr).join(", ")
     }
 
+    pub(crate) fn text_or(&self, attr: Attribute, default: &str) -> String {
+        let text = self.text(attr);
+        if text.is_empty() {
+            default.to_string()
+        } else {
+            text
+        }
+    }
+
     pub(crate) fn has_class(&self, class: EntryClass) -> bool {
         let class = class.to_string();
         self.values(&Attribute::Class).contains(&class)
@@ -148,6 +157,10 @@ impl AdminEntry {
 
     pub(crate) fn can_remove(&self, attr: Attribute) -> bool {
         self.can_rw && self.access.modify_remove.check(&attr)
+    }
+
+    pub(crate) fn can_delete(&self) -> bool {
+        self.can_rw && self.access.delete
     }
 
     pub(crate) fn form(
@@ -264,6 +277,31 @@ pub(crate) async fn fetch_entry(
         .scim_entry_id_get(client_auth_info.clone(), kopid.eventid, id, class, query)
         .await?;
     AdminEntry::from_scim(entry, uat_can_rw(client_auth_info)).ok_or(OperationError::InvalidState)
+}
+
+pub(crate) async fn search_entries(
+    state: &ServerState,
+    kopid: &KOpId,
+    client_auth_info: &ClientAuthInfo,
+    class: EntryClass,
+    attrs: &[Attribute],
+) -> Result<Vec<AdminEntry>, OperationError> {
+    let filter = ScimFilter::Equal(Attribute::Class.into(), class.into());
+    let can_rw = uat_can_rw(client_auth_info);
+    let list = state
+        .qe_r_ref
+        .scim_entry_search(
+            client_auth_info.clone(),
+            kopid.eventid,
+            filter,
+            query(attrs),
+        )
+        .await?;
+    Ok(list
+        .resources
+        .into_iter()
+        .filter_map(|entry| AdminEntry::from_scim(entry, can_rw))
+        .collect())
 }
 
 pub(crate) fn entry_filter(uuid: Uuid, class: EntryClass) -> Filter<FilterInvalid> {
