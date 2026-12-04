@@ -5,8 +5,9 @@ use super::{
         AccountKind, AccountSections, ACCOUNT_SECTION_ATTRIBUTES, POSIX_FIELDS, VALIDITY_FIELDS,
     },
     common::{
-        error_toast, fetch_entry, format_datetime, save_fields, toast_result, uat_can_rw,
-        viewer_can_create, AdminEntry, AttrFormPartial, FieldKind, FieldSpec, SavedToast,
+        ensure_class, error_toast, fetch_entry, format_datetime, save_fields, toast_result,
+        uat_can_rw, viewer_can_create, AdminEntry, AttrFormPartial, FieldKind, FieldSpec,
+        SavedToast,
     },
 };
 use crate::https::{
@@ -207,7 +208,7 @@ pub(crate) async fn save_person_attrs(
     let (class, specs): (EntryClass, &[FieldSpec]) = match section.as_str() {
         "details" => (EntryClass::Person, &PERSON_DETAIL_FIELDS),
         "validity" => (EntryClass::Person, &VALIDITY_FIELDS),
-        "posix" => (EntryClass::PosixAccount, &POSIX_FIELDS),
+        "posix" => (EntryClass::Person, &POSIX_FIELDS),
         _ => {
             return error_toast(&kopid, &domain_info, OperationError::InvalidRequestState);
         }
@@ -238,15 +239,19 @@ pub(crate) async fn create_reset_token(
     Path(uuid): Path<Uuid>,
     Form(form): Form<ResetTokenForm>,
 ) -> Response {
-    let result = state
-        .qe_w_ref
-        .handle_idmcredentialupdateintent(
-            client_auth_info,
-            uuid.to_string(),
-            Some(Duration::from_secs(form.ttl)),
-            kopid.eventid,
-        )
-        .await;
+    let result = async {
+        ensure_class(&state, &kopid, &client_auth_info, uuid, EntryClass::Person).await?;
+        state
+            .qe_w_ref
+            .handle_idmcredentialupdateintent(
+                client_auth_info.clone(),
+                uuid.to_string(),
+                Some(Duration::from_secs(form.ttl)),
+                kopid.eventid,
+            )
+            .await
+    }
+    .await;
     match result {
         Ok(intent) => {
             let mut url = state.origin.clone();
@@ -275,16 +280,20 @@ pub(crate) async fn send_reset_token(
         .email
         .map(|email| email.trim().to_string())
         .filter(|email| !email.is_empty());
-    let result = state
-        .qe_w_ref
-        .handle_idm_credential_update_intent_send(
-            client_auth_info,
-            uuid.to_string(),
-            Some(Duration::from_secs(form.ttl)),
-            email.clone(),
-            kopid.eventid,
-        )
-        .await;
+    let result = async {
+        ensure_class(&state, &kopid, &client_auth_info, uuid, EntryClass::Person).await?;
+        state
+            .qe_w_ref
+            .handle_idm_credential_update_intent_send(
+                client_auth_info.clone(),
+                uuid.to_string(),
+                Some(Duration::from_secs(form.ttl)),
+                email.clone(),
+                kopid.eventid,
+            )
+            .await
+    }
+    .await;
     match result {
         Ok(_) => ResetTokenPartial {
             url: None,
