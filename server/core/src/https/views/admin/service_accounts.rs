@@ -346,19 +346,27 @@ async fn render_with_token(
     uuid: Uuid,
     result: Result<Option<String>, OperationError>,
 ) -> Response {
-    let rendered = match result {
-        Ok(new_api_token) => service_account_partial(state, kopid, client_auth_info, uuid)
-            .await
-            .map(|partial| ServiceAccountPartial {
-                new_api_token,
-                ..partial
-            }),
-        Err(err) => Err(err),
+    let new_api_token = match result {
+        Ok(new_api_token) => new_api_token,
+        Err(err) => return error_toast(kopid, domain_info, err),
     };
-    match rendered {
-        Ok(partial) => rerender(partial),
-        Err(err) => error_toast(kopid, domain_info, err),
+    match service_account_partial(state, kopid, client_auth_info, uuid).await {
+        Ok(partial) => rerender(ServiceAccountPartial {
+            new_api_token,
+            ..partial
+        }),
+        Err(err) => match new_api_token {
+            // The token exists by now and can not be read again: show it on its own.
+            Some(token) => rerender(NewApiTokenPartial { token }),
+            None => error_toast(kopid, domain_info, err),
+        },
     }
+}
+
+#[derive(Template, WebTemplate)]
+#[template(path = "admin/admin_new_api_token_partial.html")]
+struct NewApiTokenPartial {
+    token: String,
 }
 
 pub(crate) async fn generate_api_token(
