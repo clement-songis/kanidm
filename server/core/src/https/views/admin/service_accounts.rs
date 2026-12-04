@@ -324,7 +324,7 @@ pub(crate) async fn save_service_account_attrs(
     let (class, specs): (EntryClass, &[FieldSpec]) = match section.as_str() {
         "details" => (EntryClass::ServiceAccount, &SERVICE_ACCOUNT_DETAIL_FIELDS),
         "validity" => (EntryClass::ServiceAccount, &VALIDITY_FIELDS),
-        "posix" => (EntryClass::PosixAccount, &POSIX_FIELDS),
+        "posix" => (EntryClass::ServiceAccount, &POSIX_FIELDS),
         _ => return error_toast(&kopid, &domain_info, OperationError::InvalidRequestState),
     };
     let result = save_fields(&state, &kopid, &client_auth_info, uuid, class, specs, &form).await;

@@ -2,7 +2,8 @@
 
 use super::{
     common::{
-        error_toast, format_datetime, rerender, AdminEntry, AttrFormPartial, FieldKind, FieldSpec,
+        ensure_class, error_toast, format_datetime, rerender, AdminEntry, AttrFormPartial,
+        FieldKind, FieldSpec,
     },
     persons, service_accounts,
 };
@@ -265,18 +266,22 @@ pub(crate) async fn posix_enable(
             )
         }
     };
-    let result = state
-        .qe_w_ref
-        .handle_idmaccountunixextend(
-            client_auth_info.clone(),
-            uuid.to_string(),
-            AccountUnixExtend {
-                gidnumber,
-                shell: None,
-            },
-            kopid.eventid,
-        )
-        .await;
+    let result = async {
+        ensure_class(&state, &kopid, &client_auth_info, uuid, kind.class()).await?;
+        state
+            .qe_w_ref
+            .handle_idmaccountunixextend(
+                client_auth_info.clone(),
+                uuid.to_string(),
+                AccountUnixExtend {
+                    gidnumber,
+                    shell: None,
+                },
+                kopid.eventid,
+            )
+            .await
+    }
+    .await;
     then_render(
         result,
         kind,
@@ -369,15 +374,19 @@ pub(crate) async fn session_destroy(
     VerifiedClientInformation(client_auth_info): VerifiedClientInformation,
     Path((kind, uuid, session_id)): Path<(AccountKind, Uuid, Uuid)>,
 ) -> Response {
-    let result = state
-        .qe_w_ref
-        .handle_account_user_auth_token_destroy(
-            client_auth_info.clone(),
-            uuid.to_string(),
-            session_id,
-            kopid.eventid,
-        )
-        .await;
+    let result = async {
+        ensure_class(&state, &kopid, &client_auth_info, uuid, kind.class()).await?;
+        state
+            .qe_w_ref
+            .handle_account_user_auth_token_destroy(
+                client_auth_info.clone(),
+                uuid.to_string(),
+                session_id,
+                kopid.eventid,
+            )
+            .await
+    }
+    .await;
     then_render(
         result,
         kind,

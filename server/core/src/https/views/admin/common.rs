@@ -355,6 +355,27 @@ pub(crate) async fn viewer_can_create(
     }
 }
 
+/// Fails unless `uuid` is a visible entry of `class`, for the server APIs that take no class
+/// filter.
+pub(crate) async fn ensure_class(
+    state: &ServerState,
+    kopid: &KOpId,
+    client_auth_info: &ClientAuthInfo,
+    uuid: Uuid,
+    class: EntryClass,
+) -> Result<(), OperationError> {
+    fetch_entry(
+        state,
+        kopid,
+        client_auth_info,
+        uuid.to_string(),
+        class,
+        &[Attribute::Uuid],
+    )
+    .await
+    .map(|_| ())
+}
+
 pub(crate) fn entry_filter(uuid: Uuid, class: EntryClass) -> Filter<FilterInvalid> {
     filter_all!(f_and!([
         f_eq(Attribute::Uuid, PartialValue::Uuid(uuid)),
