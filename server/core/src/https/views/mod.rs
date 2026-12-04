@@ -6,12 +6,13 @@ use crate::https::{
 use askama::Template;
 use askama_web::WebTemplate;
 use axum::{
-    middleware::from_fn_with_state,
-    response::Redirect,
+    extract::Request,
+    middleware::{from_fn, from_fn_with_state, Next},
+    response::{IntoResponse, Redirect, Response},
     routing::{get, post},
     Router,
 };
-use axum_htmx::{HxEvent, HxRequestGuardLayer};
+use axum_htmx::{HxEvent, HX_REQUEST};
 use constants::Urls;
 use kanidmd_lib::{
     idm::server::DomainInfoRead,
@@ -216,7 +217,7 @@ pub fn view_router(state: ServerState) -> Router<ServerState> {
             "/api/user_settings/confirm_profile",
             post(profile::view_profile_diff_confirm_save_post),
         )
-        .layer(HxRequestGuardLayer::new("/ui"));
+        .layer(from_fn(require_htmx));
 
     let admin_router = admin_router();
     let admin_api_router = admin_api_router();
@@ -226,6 +227,17 @@ pub fn view_router(state: ServerState) -> Router<ServerState> {
         .merge(guarded_router)
         .nest("/admin", admin_router)
         .nest("/api/admin", admin_api_router)
+}
+
+/// Refuses requests without the HX-Request header before they reach the handler: the session
+/// cookie is only SameSite=Lax, and a cross-site form can not set that header. axum-htmx's
+/// `HxRequestGuardLayer` runs the handler first and only replaces its response.
+pub(crate) async fn require_htmx(request: Request, next: Next) -> Response {
+    if request.headers().contains_key(HX_REQUEST) {
+        next.run(request).await
+    } else {
+        Redirect::to(Urls::Ui.as_ref()).into_response()
+    }
 }
 
 /// Serde deserialization decorator to map empty Strings to None,

@@ -1,9 +1,10 @@
+use super::require_htmx;
 use crate::https::ServerState;
 use axum::{
+    middleware::from_fn,
     routing::{get, post},
     Router,
 };
-use axum_htmx::HxRequestGuardLayer;
 
 pub(crate) mod accounts;
 pub(crate) mod applications;
@@ -15,7 +16,7 @@ pub(crate) mod persons;
 pub(crate) mod service_accounts;
 
 pub fn admin_router() -> Router<ServerState> {
-    let unguarded_router = Router::new()
+    Router::new()
         .route("/persons", get(persons::view_persons_get))
         .route(
             "/person/{person_uuid}/view",
@@ -39,14 +40,11 @@ pub fn admin_router() -> Router<ServerState> {
         .route("/domain", get(domain::view_domain_get))
         .route("/recycle_bin", get(domain::view_recycle_bin_get))
         .route("/oauth2", get(oauth2::view_oauth2_get))
-        .route("/oauth2/{uuid}/view", get(oauth2::view_oauth2_client_get));
-    let guarded_router = Router::new().layer(HxRequestGuardLayer::new("/ui"));
-
-    Router::new().merge(unguarded_router).merge(guarded_router)
+        .route("/oauth2/{uuid}/view", get(oauth2::view_oauth2_client_get))
 }
 
 pub fn admin_api_router() -> Router<ServerState> {
-    let unguarded_router = Router::new()
+    Router::new()
         .route("/person/create", post(persons::create_person))
         .route("/person/{person_uuid}/remove", post(persons::remove_person))
         .route(
@@ -182,9 +180,6 @@ pub fn admin_api_router() -> Router<ServerState> {
         .route(
             "/group/{group_uuid}/remove_member",
             post(groups::remove_member),
-        );
-
-    let guarded_router = Router::new().layer(HxRequestGuardLayer::new("/ui"));
-
-    Router::new().merge(unguarded_router).merge(guarded_router)
+        )
+        .layer(from_fn(require_htmx))
 }
