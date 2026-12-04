@@ -51,11 +51,9 @@
     (% endfor %)
     </div>
     <div class="form-actions">
-    (% if can_rw %)
-        (% if writable %)
+    (% if writable %)
         <button type="submit" class="btn btn-primary">Save</button>
-        (% endif %)
-    (% else %)
+    (% else if can_unlock %)
         <a href="/ui/unlock" class="btn">Unlock to edit</a>
     (% endif %)
     </div>

@@ -9,8 +9,10 @@
 </div>
 
 <section class="section">
-    (% if entries.is_empty() %)
-    <div class="list-empty">The recycle bin is empty, or you may not see its entries.</div>
+    (% if !allowed %)
+    <div class="list-empty">Only recycle bin administrators may see deleted entries.</div>
+    (% else if entries.is_empty() %)
+    <div class="list-empty">The recycle bin is empty.</div>
     (% else %)
     <div class="table-wrap">
     <table class="table">
@@ -42,7 +44,7 @@
     </table>
     </div>
     (% endif %)
-    (% if !can_rw %)
+    (% if can_unlock && !entries.is_empty() %)
     <div><a href="/ui/unlock" class="btn">Unlock to revive entries</a></div>
     (% endif %)
 </section>

@@ -71,7 +71,7 @@
     (% endif %)
     </div>
 </section>
-(% else if !entry.can_rw %)
+(% else if entry.can_unlock %)
 <section class="section">
     <div class="section-header"><div><h2>Credentials</h2></div></div>
     <a href="/ui/unlock" class="btn">Unlock to manage credentials</a>

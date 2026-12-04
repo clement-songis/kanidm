@@ -7,7 +7,7 @@ use super::{
     },
     common::{
         error_toast, fetch_entry, rerender, save_fields, search_entries, toast_result, AdminEntry,
-        AttrFormPartial, FieldKind, FieldSpec, SavedToast,
+        AdminSections, AttrFormPartial, FieldKind, FieldSpec, SavedToast, Section, Viewer,
     },
 };
 use crate::https::{
@@ -86,6 +86,7 @@ struct ServiceAccountsView {
 struct ServiceAccountsPartial {
     accounts: Vec<AdminEntry>,
     can_create: bool,
+    sections: AdminSections,
 }
 
 async fn service_accounts_partial(
@@ -93,6 +94,7 @@ async fn service_accounts_partial(
     kopid: &KOpId,
     client_auth_info: &ClientAuthInfo,
 ) -> Result<ServiceAccountsPartial, OperationError> {
+    let viewer = Viewer::load(state, kopid, client_auth_info).await;
     let accounts = search_entries(
         state,
         kopid,
@@ -107,13 +109,8 @@ async fn service_accounts_partial(
     .collect();
     Ok(ServiceAccountsPartial {
         accounts,
-        can_create: super::common::viewer_can_create(
-            state,
-            kopid,
-            client_auth_info,
-            &[kanidmd_lib::constants::UUID_IDM_SERVICE_ACCOUNT_ADMINS],
-        )
-        .await,
+        can_create: viewer.can_create(Section::ServiceAccounts),
+        sections: viewer.sections(),
     })
 }
 
@@ -163,6 +160,7 @@ pub(crate) struct ServiceAccountPartial {
     account: AccountSections,
     api_tokens: Vec<SessionView>,
     new_api_token: Option<String>,
+    sections: AdminSections,
 }
 
 pub(crate) async fn service_account_partial(
@@ -184,7 +182,10 @@ pub(crate) async fn service_account_partial(
         &attrs,
     )
     .await?;
+    let viewer = Viewer::load(state, kopid, client_auth_info).await;
+    let entry = entry.unlockable(viewer.can_unlock(Section::ServiceAccounts));
     Ok(ServiceAccountPartial {
+        sections: viewer.sections(),
         details_form: entry.form(
             "service-account-details",
             format!("/ui/api/admin/service_account/{uuid}/attrs/details"),

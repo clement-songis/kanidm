@@ -2,7 +2,8 @@
 
 use super::common::{
     entry_filter, error_toast, fetch_entry, rerender, save_fields, search_entries, toast_result,
-    update_image, AdminEntry, AttrFormPartial, FieldKind, FieldSpec, SavedToast,
+    update_image, AdminEntry, AdminSections, AttrFormPartial, FieldKind, FieldSpec, SavedToast,
+    Section, Viewer,
 };
 use crate::https::{
     extractors::{DomainInfo, DomainInfoRead, VerifiedClientInformation},
@@ -113,6 +114,7 @@ const OAUTH2_VIEW_ATTRIBUTES: [Attribute; 6] = [
 struct OauthViewPartial {
     resources: Vec<AdminEntry>,
     can_create: bool,
+    sections: AdminSections,
 }
 
 #[derive(Template, WebTemplate)]
@@ -128,6 +130,7 @@ async fn oauth2_list_partial(
     kopid: &KOpId,
     client_auth_info: &ClientAuthInfo,
 ) -> Result<OauthViewPartial, OperationError> {
+    let viewer = Viewer::load(state, kopid, client_auth_info).await;
     Ok(OauthViewPartial {
         resources: search_entries(
             state,
@@ -137,13 +140,8 @@ async fn oauth2_list_partial(
             &OAUTH2_LIST_ATTRIBUTES,
         )
         .await?,
-        can_create: super::common::viewer_can_create(
-            state,
-            kopid,
-            client_auth_info,
-            &[kanidmd_lib::constants::UUID_IDM_OAUTH2_ADMINS],
-        )
-        .await,
+        can_create: viewer.can_create(Section::Oauth2),
+        sections: viewer.sections(),
     })
 }
 
@@ -303,6 +301,7 @@ struct Oauth2ClientPartial {
     scope_maps: Vec<ScopeMapView>,
     sup_scope_maps: Vec<ScopeMapView>,
     claim_maps: Vec<ClaimMapView>,
+    sections: AdminSections,
 }
 
 fn scope_maps(entry: &AdminEntry, attr: Attribute) -> Vec<ScopeMapView> {
@@ -360,6 +359,8 @@ async fn oauth2_client_partial(
         &attrs,
     )
     .await?;
+    let viewer = Viewer::load(state, kopid, client_auth_info).await;
+    let entry = entry.unlockable(viewer.can_unlock(Section::Oauth2));
     let is_basic = entry.has_class(EntryClass::OAuth2ResourceServerBasic);
     // The schema allows each of these options on one client type only.
     let option_fields: Vec<FieldSpec> = OAUTH2_OPTION_FIELDS
@@ -372,6 +373,7 @@ async fn oauth2_client_partial(
         .cloned()
         .collect();
     Ok(Oauth2ClientPartial {
+        sections: viewer.sections(),
         is_basic,
         details_form: entry.form(
             "oauth2-details",

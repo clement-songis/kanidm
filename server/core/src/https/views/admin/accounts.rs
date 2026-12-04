@@ -109,7 +109,7 @@ pub(crate) struct SessionView {
 pub(crate) struct AccountSections {
     pub kind: AccountKind,
     pub uuid: Uuid,
-    pub can_rw: bool,
+    pub can_unlock: bool,
     pub is_posix: bool,
     pub can_enable_posix: bool,
     pub posix_form: AttrFormPartial,
@@ -129,7 +129,7 @@ impl AccountSections {
         AccountSections {
             kind,
             uuid: entry.uuid,
-            can_rw: entry.can_rw,
+            can_unlock: entry.can_unlock,
             is_posix,
             can_enable_posix: entry.can_add(Attribute::Class),
             posix_form: entry.form("posix-form", action, &POSIX_FIELDS),

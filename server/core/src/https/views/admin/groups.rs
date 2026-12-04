@@ -1,8 +1,8 @@
 #![allow(clippy::result_large_err)]
 
 use super::common::{
-    error_toast, fetch_entry, rerender, save_fields, toast_result, uat_can_rw, viewer_can_create,
-    AdminEntry, AttrFormPartial, FieldKind, FieldSpec, SavedToast,
+    error_toast, fetch_entry, rerender, save_fields, toast_result, uat_can_rw, AdminEntry,
+    AdminSections, AttrFormPartial, FieldKind, FieldSpec, SavedToast, Section, Viewer,
 };
 use crate::https::{
     errors::WebError,
@@ -35,7 +35,7 @@ use kanidm_proto::{
     v1::GroupUnixExtend,
 };
 use kanidmd_lib::{
-    constants::{EntryClass, UUID_IDM_GROUP_ADMINS},
+    constants::EntryClass,
     filter::{f_eq, Filter},
     idm::authentication::ClientAuthInfo,
 };
@@ -64,6 +64,7 @@ struct GroupsPartialView {
     groups: Vec<(ScimGroup, ScimEffectiveAccess)>,
     can_rw: bool,
     can_create: bool,
+    sections: AdminSections,
 }
 
 #[derive(Template, WebTemplate)]
@@ -177,6 +178,7 @@ struct GroupViewPartial {
     details_form: AttrFormPartial,
     posix_form: AttrFormPartial,
     policy_form: AttrFormPartial,
+    sections: AdminSections,
 }
 
 #[derive(Template, WebTemplate)]
@@ -208,6 +210,8 @@ async fn group_partial(
         &GROUP_VIEW_ATTRIBUTES,
     )
     .await?;
+    let viewer = Viewer::load(state, kopid, client_auth_info).await;
+    let entry = entry.unlockable(viewer.can_unlock(Section::Groups));
     let members = match entry.attrs.get(&Attribute::Member) {
         Some(ScimValueKanidm::EntryReferences(members)) => members.clone(),
         _ => Vec::new(),
@@ -228,6 +232,7 @@ async fn group_partial(
             format!("/ui/api/admin/group/{uuid}/attrs/policy"),
             &GROUP_POLICY_FIELDS,
         ),
+        sections: viewer.sections(),
         members,
         entry,
     })
@@ -386,11 +391,12 @@ pub(crate) async fn view_groups_get(
     VerifiedClientInformation(client_auth_info): VerifiedClientInformation,
 ) -> axum::response::Result<Response> {
     let groups = get_groups_info(state.clone(), &kopid, client_auth_info.clone()).await?;
+    let viewer = Viewer::load(&state, &kopid, &client_auth_info).await;
     let groups_partial = GroupsPartialView {
         groups,
         can_rw: uat_can_rw(&client_auth_info),
-        can_create: viewer_can_create(&state, &kopid, &client_auth_info, &[UUID_IDM_GROUP_ADMINS])
-            .await,
+        can_create: viewer.can_create(Section::Groups),
+        sections: viewer.sections(),
     };
     let uat: &UserAuthToken = client_auth_info
         .pre_validated_uat()
