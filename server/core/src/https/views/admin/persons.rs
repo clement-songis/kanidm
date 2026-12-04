@@ -6,8 +6,8 @@ use super::{
     },
     common::{
         ensure_class, error_toast, fetch_entry, format_datetime, save_fields, toast_result,
-        uat_can_rw, viewer_can_create, AdminEntry, AttrFormPartial, FieldKind, FieldSpec,
-        SavedToast,
+        uat_can_rw, AdminEntry, AdminSections, AttrFormPartial, FieldKind, FieldSpec, SavedToast,
+        Section, Viewer,
     },
 };
 use crate::https::{
@@ -39,7 +39,7 @@ use kanidm_proto::{
     },
 };
 use kanidmd_lib::{
-    constants::{EntryClass, UUID_IDM_PEOPLE_ADMINS, UUID_IDM_PEOPLE_ON_BOARDING},
+    constants::EntryClass,
     filter::{f_eq, Filter},
     idm::authentication::ClientAuthInfo,
 };
@@ -73,6 +73,7 @@ struct PersonsPartialView {
     persons: Vec<(ScimPerson, ScimEffectiveAccess)>,
     can_rw: bool,
     can_create: bool,
+    sections: AdminSections,
 }
 
 #[derive(Template, WebTemplate)]
@@ -118,6 +119,7 @@ pub(crate) struct PersonViewPartial {
     account: AccountSections,
     can_reset_credentials: bool,
     can_reset_softlock: bool,
+    sections: AdminSections,
 }
 
 pub(crate) async fn person_partial(
@@ -139,6 +141,8 @@ pub(crate) async fn person_partial(
         &attrs,
     )
     .await?;
+    let viewer = Viewer::load(state, kopid, client_auth_info).await;
+    let entry = entry.unlockable(viewer.can_unlock(Section::Persons));
     let groups = match entry.attrs.get(&Attribute::DirectMemberOf) {
         Some(ScimValueKanidm::EntryReferences(groups)) => groups.clone(),
         _ => Vec::new(),
@@ -155,12 +159,10 @@ pub(crate) async fn person_partial(
             &VALIDITY_FIELDS,
         ),
         account: AccountSections::new(AccountKind::Person, &entry),
-        can_reset_credentials: entry.can_rw
-            && entry
-                .access
-                .modify_present
-                .check(&Attribute::PrimaryCredential),
+        can_reset_credentials: entry.can_read(Attribute::PrimaryCredential)
+            && entry.can_write(Attribute::PrimaryCredential),
         can_reset_softlock: entry.can_write(Attribute::AccountSoftlockExpire),
+        sections: viewer.sections(),
         groups,
         entry,
     })
@@ -489,16 +491,12 @@ pub(crate) async fn view_persons_get(
     VerifiedClientInformation(client_auth_info): VerifiedClientInformation,
 ) -> axum::response::Result<Response> {
     let persons = get_persons_info(state.clone(), &kopid, client_auth_info.clone()).await?;
+    let viewer = Viewer::load(&state, &kopid, &client_auth_info).await;
     let persons_partial = PersonsPartialView {
         persons,
         can_rw: uat_can_rw(&client_auth_info),
-        can_create: viewer_can_create(
-            &state,
-            &kopid,
-            &client_auth_info,
-            &[UUID_IDM_PEOPLE_ADMINS, UUID_IDM_PEOPLE_ON_BOARDING],
-        )
-        .await,
+        can_create: viewer.can_create(Section::Persons),
+        sections: viewer.sections(),
     };
     let uat: &UserAuthToken = client_auth_info
         .pre_validated_uat()

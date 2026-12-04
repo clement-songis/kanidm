@@ -2,7 +2,7 @@
 
 use super::common::{
     error_toast, fetch_entry, rerender, save_fields, toast_result, uat_can_rw, update_image,
-    AdminEntry, AttrFormPartial, FieldKind, FieldSpec,
+    AdminEntry, AdminSections, AttrFormPartial, FieldKind, FieldSpec, Section, Viewer,
 };
 use crate::https::{
     extractors::{DomainInfo, VerifiedClientInformation},
@@ -93,6 +93,7 @@ struct DomainPartial {
     domain: AdminEntry,
     domain_form: AttrFormPartial,
     system_form: AttrFormPartial,
+    sections: AdminSections,
 }
 
 pub(crate) async fn view_domain_get(
@@ -117,6 +118,9 @@ pub(crate) async fn view_domain_get(
     )
     .await
     .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))?;
+    let viewer = Viewer::load(&state, &kopid, &client_auth_info).await;
+    let can_unlock = viewer.can_unlock(Section::Domain);
+    let domain = domain.unlockable(can_unlock);
     let system_attrs: Vec<Attribute> = SYSTEM_FIELDS.iter().map(|spec| spec.attr.clone()).collect();
     let system = fetch_entry(
         &state,
@@ -128,9 +132,11 @@ pub(crate) async fn view_domain_get(
     )
     .await
     // Only system administrators may read the system configuration.
-    .ok();
+    .ok()
+    .map(|system| system.unlockable(can_unlock));
 
     let partial = DomainPartial {
+        sections: viewer.sections(),
         domain_form: domain.form(
             "domain-settings",
             "/ui/api/admin/domain/attrs/domain".to_string(),
@@ -240,7 +246,10 @@ struct RecycleBinView {
 #[template(path = "admin/admin_recycle_bin_partial.html")]
 struct RecycleBinPartial {
     entries: Vec<RecycledView>,
+    allowed: bool,
     can_rw: bool,
+    can_unlock: bool,
+    sections: AdminSections,
 }
 
 /// Classes every entry has, left out of the list to keep the kind of entry readable.
@@ -251,6 +260,17 @@ async fn recycle_bin_partial(
     kopid: &KOpId,
     client_auth_info: &ClientAuthInfo,
 ) -> Result<RecycleBinPartial, OperationError> {
+    let viewer = Viewer::load(state, kopid, client_auth_info).await;
+    let allowed = viewer.uses(Section::RecycleBin);
+    if !allowed {
+        return Ok(RecycleBinPartial {
+            entries: Vec::new(),
+            allowed,
+            can_rw: false,
+            can_unlock: false,
+            sections: viewer.sections(),
+        });
+    }
     let entries = state
         .qe_r_ref
         .handle_internalsearchrecycled(
@@ -297,7 +317,10 @@ async fn recycle_bin_partial(
     entries.sort_by(|left, right| left.name.cmp(&right.name));
     Ok(RecycleBinPartial {
         entries,
+        allowed,
         can_rw: uat_can_rw(client_auth_info),
+        can_unlock: viewer.can_unlock(Section::RecycleBin),
+        sections: viewer.sections(),
     })
 }
 

@@ -5,13 +5,13 @@
     </div></div>
     (% if is_posix %)
     (( posix_form|safe ))
-    (% else if can_enable_posix && can_rw %)
+    (% else if can_enable_posix %)
     <form hx-post="/ui/api/admin/account/(( kind.path() ))/(( uuid ))/posix_enable" class="cluster">
         <input type="number" min="0" class="input grow" name="gidnumber"
             aria-label="GID number" placeholder="GID number (generated when empty)">
         <button type="submit" class="btn btn-primary">Enable POSIX</button>
     </form>
-    (% else if can_enable_posix %)
+    (% else if can_unlock %)
     <div class="cluster">
         <span class="muted grow">POSIX is not enabled.</span>
         <a href="/ui/unlock" class="btn">Unlock to edit</a>
@@ -56,7 +56,7 @@
             placeholder="ssh-ed25519 AAAA… user@host" required></textarea>
         <div><button type="submit" class="btn btn-primary">Add SSH key</button></div>
     </form>
-    (% else if !can_rw %)
+    (% else if can_unlock %)
     <div><a href="/ui/unlock" class="btn">Unlock to edit</a></div>
     (% endif %)
     </div>

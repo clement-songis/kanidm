@@ -6,7 +6,11 @@ use crate::https::{
     extractors::DomainInfoRead,
     middleware::KOpId,
     v1_oauth2::image_from_multipart,
-    views::{errors::HtmxError, reauth::uat_privileges_active, ErrorToastPartial},
+    views::{
+        errors::HtmxError,
+        reauth::{uat_privileges_active, uat_privileges_possible},
+        ErrorToastPartial,
+    },
     ServerState,
 };
 use askama::Template;
@@ -23,7 +27,13 @@ use kanidm_proto::{
     v1::Entry as ProtoEntry,
 };
 use kanidmd_lib::{
-    constants::EntryClass,
+    constants::{
+        EntryClass, UUID_DOMAIN_ADMINS, UUID_IDM_ACCOUNT_POLICY_ADMINS,
+        UUID_IDM_APPLICATION_ADMINS, UUID_IDM_GROUP_ADMINS, UUID_IDM_OAUTH2_ADMINS,
+        UUID_IDM_OAUTH2_CLIENT_ADMINS, UUID_IDM_PEOPLE_ADMINS, UUID_IDM_PEOPLE_ON_BOARDING,
+        UUID_IDM_PEOPLE_PII_READ, UUID_IDM_RECYCLE_BIN_ADMINS, UUID_IDM_SERVICE_ACCOUNT_ADMINS,
+        UUID_IDM_SERVICE_DESK, UUID_IDM_UNIX_ADMINS, UUID_SYSTEM_ADMINS,
+    },
     filter::{f_and, f_eq, Filter, FilterInvalid, FC},
     idm::authentication::ClientAuthInfo,
     prelude::PartialValue,
@@ -89,7 +99,7 @@ pub(crate) struct AttrFormPartial {
     pub id: &'static str,
     pub action: String,
     pub fields: Vec<FieldView>,
-    pub can_rw: bool,
+    pub can_unlock: bool,
     pub writable: bool,
 }
 
@@ -99,7 +109,7 @@ impl AttrFormPartial {
             id,
             action: String::new(),
             fields: Vec::new(),
-            can_rw: false,
+            can_unlock: false,
             writable: false,
         }
     }
@@ -116,6 +126,8 @@ pub(crate) struct AdminEntry {
     pub attrs: BTreeMap<Attribute, ScimValueKanidm>,
     pub access: ScimEffectiveAccess,
     pub can_rw: bool,
+    /// Whether to offer elevating the session to edit the entry.
+    pub can_unlock: bool,
 }
 
 impl AdminEntry {
@@ -125,7 +137,12 @@ impl AdminEntry {
             access: entry.ext_access_check?,
             attrs: entry.attrs,
             can_rw,
+            can_unlock: false,
         })
+    }
+
+    pub(crate) fn unlockable(self, can_unlock: bool) -> Self {
+        AdminEntry { can_unlock, ..self }
     }
 
     pub(crate) fn values(&self, attr: &Attribute) -> Vec<String> {
@@ -221,7 +238,7 @@ impl AdminEntry {
             id,
             action,
             fields,
-            can_rw: self.can_rw,
+            can_unlock: self.can_unlock,
             writable,
         }
     }
@@ -321,37 +338,144 @@ pub(crate) async fn search_entries(
         .collect())
 }
 
-/// Create rights have no effective access to read, so the builtin groups that hold them stand
-/// in for them.
-pub(crate) async fn viewer_can_create(
-    state: &ServerState,
-    kopid: &KOpId,
-    client_auth_info: &ClientAuthInfo,
-    groups: &[Uuid],
-) -> bool {
-    if !uat_can_rw(client_auth_info) {
-        return false;
-    }
-    let Ok(uat) = client_auth_info.pre_validated_uat() else {
-        return false;
-    };
-    let Ok(entry) = fetch_entry(
-        state,
-        kopid,
-        client_auth_info,
-        uat.uuid.to_string(),
-        EntryClass::Account,
-        &[Attribute::MemberOf],
-    )
-    .await
-    else {
-        return false;
-    };
-    match entry.attrs.get(&Attribute::MemberOf) {
-        Some(ScimValueKanidm::EntryReferences(member_of)) => {
-            member_of.iter().any(|group| groups.contains(&group.uuid))
+/// An admin page, for the sidebar and the controls a viewer is offered there.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Section {
+    Persons,
+    Groups,
+    ServiceAccounts,
+    Applications,
+    Oauth2,
+    Domain,
+    RecycleBin,
+}
+
+impl Section {
+    /// The builtin groups whose access controls the section's page uses.
+    fn roles(self) -> &'static [Uuid] {
+        match self {
+            Section::Persons => &[
+                UUID_IDM_PEOPLE_ADMINS,
+                UUID_IDM_PEOPLE_ON_BOARDING,
+                UUID_IDM_PEOPLE_PII_READ,
+                UUID_IDM_SERVICE_DESK,
+                UUID_IDM_UNIX_ADMINS,
+            ],
+            Section::Groups => &[
+                UUID_IDM_GROUP_ADMINS,
+                UUID_IDM_UNIX_ADMINS,
+                UUID_IDM_ACCOUNT_POLICY_ADMINS,
+            ],
+            Section::ServiceAccounts => &[UUID_IDM_SERVICE_ACCOUNT_ADMINS, UUID_IDM_UNIX_ADMINS],
+            Section::Applications => &[UUID_IDM_APPLICATION_ADMINS],
+            Section::Oauth2 => &[UUID_IDM_OAUTH2_ADMINS, UUID_IDM_OAUTH2_CLIENT_ADMINS],
+            Section::Domain => &[
+                UUID_DOMAIN_ADMINS,
+                UUID_SYSTEM_ADMINS,
+                UUID_IDM_ACCOUNT_POLICY_ADMINS,
+            ],
+            Section::RecycleBin => &[UUID_IDM_RECYCLE_BIN_ADMINS],
         }
-        _ => false,
+    }
+
+    /// The builtin groups the section's create access control names.
+    fn creators(self) -> &'static [Uuid] {
+        match self {
+            Section::Persons => &[UUID_IDM_PEOPLE_ADMINS, UUID_IDM_PEOPLE_ON_BOARDING],
+            Section::Groups => &[UUID_IDM_GROUP_ADMINS],
+            Section::ServiceAccounts => &[UUID_IDM_SERVICE_ACCOUNT_ADMINS],
+            Section::Applications => &[UUID_IDM_APPLICATION_ADMINS],
+            Section::Oauth2 => &[UUID_IDM_OAUTH2_ADMINS],
+            Section::Domain | Section::RecycleBin => &[],
+        }
+    }
+}
+
+/// The admin sections listed in the sidebar.
+#[derive(Clone, Debug)]
+pub(crate) struct AdminSections {
+    pub persons: bool,
+    pub groups: bool,
+    pub service_accounts: bool,
+    pub applications: bool,
+    pub oauth2: bool,
+    pub domain: bool,
+    pub recycle_bin: bool,
+}
+
+/// What the current session holds. Effective access tells which entries and attributes a
+/// session may change, but not whether it may create entries, nor what elevating a read-only
+/// session would grant: the builtin admin groups it belongs to stand in for those.
+pub(crate) struct Viewer {
+    groups: BTreeSet<Uuid>,
+    can_rw: bool,
+    could_rw: bool,
+}
+
+impl Viewer {
+    pub(crate) async fn load(
+        state: &ServerState,
+        kopid: &KOpId,
+        client_auth_info: &ClientAuthInfo,
+    ) -> Self {
+        let uat = client_auth_info.pre_validated_uat().ok();
+        let can_rw = uat.map(uat_privileges_active).unwrap_or(false);
+        let could_rw = uat.map(uat_privileges_possible).unwrap_or(false);
+        let member_of = match uat {
+            Some(uat) => fetch_entry(
+                state,
+                kopid,
+                client_auth_info,
+                uat.uuid.to_string(),
+                EntryClass::Account,
+                &[Attribute::MemberOf],
+            )
+            .await
+            .ok(),
+            None => None,
+        };
+        let groups = match member_of
+            .as_ref()
+            .and_then(|entry| entry.attrs.get(&Attribute::MemberOf))
+        {
+            Some(ScimValueKanidm::EntryReferences(groups)) => {
+                groups.iter().map(|group| group.uuid).collect()
+            }
+            _ => BTreeSet::new(),
+        };
+        Viewer {
+            groups,
+            can_rw,
+            could_rw,
+        }
+    }
+
+    fn holds_any(&self, roles: &[Uuid]) -> bool {
+        roles.iter().any(|role| self.groups.contains(role))
+    }
+
+    pub(crate) fn uses(&self, section: Section) -> bool {
+        self.holds_any(section.roles())
+    }
+
+    pub(crate) fn can_create(&self, section: Section) -> bool {
+        self.can_rw && self.holds_any(section.creators())
+    }
+
+    pub(crate) fn can_unlock(&self, section: Section) -> bool {
+        !self.can_rw && self.could_rw && self.uses(section)
+    }
+
+    pub(crate) fn sections(&self) -> AdminSections {
+        AdminSections {
+            persons: self.uses(Section::Persons),
+            groups: self.uses(Section::Groups),
+            service_accounts: self.uses(Section::ServiceAccounts),
+            applications: self.uses(Section::Applications),
+            oauth2: self.uses(Section::Oauth2),
+            domain: self.uses(Section::Domain),
+            recycle_bin: self.uses(Section::RecycleBin),
+        }
     }
 }
 

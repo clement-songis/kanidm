@@ -2,7 +2,8 @@
 
 use super::common::{
     entry_filter, error_toast, fetch_entry, rerender, save_fields, search_entries, toast_result,
-    update_image, AdminEntry, AttrFormPartial, FieldKind, FieldSpec, SavedToast,
+    update_image, AdminEntry, AdminSections, AttrFormPartial, FieldKind, FieldSpec, SavedToast,
+    Section, Viewer,
 };
 use crate::https::{
     extractors::{DomainInfo, VerifiedClientInformation},
@@ -82,6 +83,7 @@ struct ApplicationsView {
 struct ApplicationsPartial {
     applications: Vec<AdminEntry>,
     can_create: bool,
+    sections: AdminSections,
 }
 
 async fn applications_partial(
@@ -89,6 +91,7 @@ async fn applications_partial(
     kopid: &KOpId,
     client_auth_info: &ClientAuthInfo,
 ) -> Result<ApplicationsPartial, OperationError> {
+    let viewer = Viewer::load(state, kopid, client_auth_info).await;
     Ok(ApplicationsPartial {
         applications: search_entries(
             state,
@@ -98,13 +101,8 @@ async fn applications_partial(
             &APPLICATION_LIST_ATTRIBUTES,
         )
         .await?,
-        can_create: super::common::viewer_can_create(
-            state,
-            kopid,
-            client_auth_info,
-            &[kanidmd_lib::constants::UUID_IDM_APPLICATION_ADMINS],
-        )
-        .await,
+        can_create: viewer.can_create(Section::Applications),
+        sections: viewer.sections(),
     })
 }
 
@@ -151,6 +149,7 @@ struct ApplicationPartial {
     entry: AdminEntry,
     details_form: AttrFormPartial,
     samba_form: AttrFormPartial,
+    sections: AdminSections,
 }
 
 pub(crate) async fn view_application_get(
@@ -177,7 +176,10 @@ pub(crate) async fn view_application_get(
     )
     .await
     .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))?;
+    let viewer = Viewer::load(&state, &kopid, &client_auth_info).await;
+    let entry = entry.unlockable(viewer.can_unlock(Section::Applications));
     let partial = ApplicationPartial {
+        sections: viewer.sections(),
         details_form: entry.form(
             "application-details",
             format!("/ui/api/admin/application/{uuid}/attrs/details"),

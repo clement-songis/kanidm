@@ -7,6 +7,7 @@ use super::{
     constants::{ProfileMenuItems, Urls},
     errors::HtmxError,
     navbar::NavbarCtx,
+    reauth::{uat_privileges_active, uat_privileges_possible},
 };
 use crate::https::{
     extractors::{DomainInfo, VerifiedClientInformation},
@@ -66,6 +67,7 @@ pub(crate) async fn view_posix_get(
     )
     .await
     .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))?;
+    let entry = entry.unlockable(!uat_privileges_active(uat) && uat_privileges_possible(uat));
     Ok(PosixView {
         navbar_ctx: NavbarCtx::new(domain_info, &uat.ui_hints),
         profile_partial: PosixPartialView {
